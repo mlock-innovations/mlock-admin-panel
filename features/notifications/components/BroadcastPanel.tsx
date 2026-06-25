@@ -8,10 +8,13 @@ import { CHANNEL_COLORS, type BroadcastForm } from '../types/notification.types'
 
 const EMPTY_FORM: BroadcastForm = { title: '', body: '', audience: 'all', specificUserIds: '', channel: 'push' };
 
-interface BroadcastPanelProps { onClose: () => void; }
+interface BroadcastPanelProps {
+  onClose: () => void;
+  initialForm?: Partial<BroadcastForm>;
+}
 
-export function BroadcastPanel({ onClose }: BroadcastPanelProps) {
-  const [form, setForm] = useState<BroadcastForm>(EMPTY_FORM);
+export function BroadcastPanel({ onClose, initialForm }: BroadcastPanelProps) {
+  const [form, setForm] = useState<BroadcastForm>({ ...EMPTY_FORM, ...initialForm });
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
