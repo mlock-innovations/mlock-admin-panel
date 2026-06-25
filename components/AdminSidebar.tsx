@@ -23,6 +23,7 @@ import {
   LogOut,
   Loader2,
   RotateCcw,
+  TrendingDown,
 } from 'lucide-react';
 
 interface NavItem {
@@ -51,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Cameras',        path: '/cameras',        icon: <Camera size={18} />,          resource: 'stations' },
   { label: 'Hardware',       path: '/hardware',       icon: <Cpu size={18} />,             resource: 'hardware' },
   { label: 'Support',        path: '/support',        icon: <HeadphonesIcon size={18} />,  resource: 'support_tickets' },
+  { label: 'Churn Signals',  path: '/churn',          icon: <TrendingDown size={18} />,    resource: 'users' },
   { label: 'Roles',          path: '/roles',          icon: <ShieldCheck size={18} />,     resource: 'roles', superadminOnly: true },
   { label: 'Audit Log',      path: '/audit',          icon: <ScrollText size={18} />,      resource: 'audit', superadminOnly: true },
 ];
