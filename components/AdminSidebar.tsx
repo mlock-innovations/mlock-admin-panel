@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useAdmin, canAccess } from '@/lib/admin-context';
 import {
   LayoutDashboard,
+  AlertTriangle,
   MapPin,
   Lock,
   CalendarDays,
@@ -21,6 +22,7 @@ import {
   ScrollText,
   LogOut,
   Loader2,
+  RotateCcw,
 } from 'lucide-react';
 
 interface NavItem {
@@ -30,16 +32,19 @@ interface NavItem {
   resource: string;
   action?: string;
   superadminOnly?: boolean;
+  isDanger?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard',      path: '/dashboard',      icon: <LayoutDashboard size={18} />, resource: 'any' },
+  { label: 'Emergency',      path: '/emergency',      icon: <AlertTriangle size={18} />,   resource: 'stations', action: 'write', isDanger: true },
   { label: 'Stations',       path: '/stations',       icon: <MapPin size={18} />,          resource: 'stations' },
   { label: 'Lockers',        path: '/lockers',        icon: <Lock size={18} />,            resource: 'lockers' },
   { label: 'Bookings',       path: '/bookings',       icon: <CalendarDays size={18} />,    resource: 'bookings' },
   { label: 'Users',          path: '/users',          icon: <Users size={18} />,           resource: 'users' },
   { label: 'Payments',       path: '/payments',       icon: <CreditCard size={18} />,      resource: 'payments' },
   { label: 'Wallet',         path: '/wallet',         icon: <Wallet size={18} />,          resource: 'wallet' },
+  { label: 'Refunds',        path: '/refunds',        icon: <RotateCcw size={18} />,       resource: 'payments' },
   { label: 'Revenue',        path: '/revenue',        icon: <BarChart3 size={18} />,       resource: 'revenue_reports' },
   { label: 'Coupons',        path: '/coupons',        icon: <Tag size={18} />,             resource: 'coupons' },
   { label: 'Notifications',  path: '/notifications',  icon: <Bell size={18} />,            resource: 'notifications', action: 'broadcast' },
@@ -82,9 +87,7 @@ export default function AdminSidebar() {
       flexDirection: 'column', flexShrink: 0,
     }}>
       {/* Logo */}
-      <div style={{
-        padding: '20px 20px 16px', borderBottom: '1px solid #1e1e1e',
-      }}>
+      <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid #1e1e1e' }}>
         <div style={{ fontSize: '18px', fontWeight: '700', color: '#ffffff', letterSpacing: '-0.3px' }}>
           MLock
         </div>
@@ -97,6 +100,17 @@ export default function AdminSidebar() {
       <nav style={{ flex: 1, padding: '12px 8px', overflowY: 'auto' }}>
         {visibleItems.map((item) => {
           const active = pathname === item.path || pathname.startsWith(item.path + '/');
+          const dangerColor = '#ff453a';
+          const iconColor = item.isDanger
+            ? (active ? dangerColor : '#7a3030')
+            : (active ? '#0071e3' : '#555');
+          const textColor = item.isDanger
+            ? (active ? dangerColor : '#7a4040')
+            : (active ? '#ffffff' : '#888');
+          const bgColor = item.isDanger
+            ? (active ? '#1a0808' : 'transparent')
+            : (active ? '#1e1e1e' : 'transparent');
+
           return (
             <Link
               key={item.path}
@@ -105,12 +119,12 @@ export default function AdminSidebar() {
                 display: 'flex', alignItems: 'center', gap: '10px',
                 padding: '8px 12px', borderRadius: '6px', marginBottom: '2px',
                 textDecoration: 'none', fontSize: '14px', fontWeight: '500',
-                color: active ? '#ffffff' : '#888',
-                background: active ? '#1e1e1e' : 'transparent',
+                color: textColor,
+                background: bgColor,
                 transition: 'all 0.15s',
               }}
             >
-              <span style={{ color: active ? '#0071e3' : '#555' }}>{item.icon}</span>
+              <span style={{ color: iconColor }}>{item.icon}</span>
               {item.label}
             </Link>
           );
@@ -121,12 +135,8 @@ export default function AdminSidebar() {
       <div style={{ padding: '12px 8px', borderTop: '1px solid #1e1e1e' }}>
         {admin && (
           <div style={{ padding: '8px 12px', marginBottom: '4px' }}>
-            <div style={{ fontSize: '13px', fontWeight: '500', color: '#ccc' }}>
-              {admin.name}
-            </div>
-            <div style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>
-              {admin.role}
-            </div>
+            <div style={{ fontSize: '13px', fontWeight: '500', color: '#ccc' }}>{admin.name}</div>
+            <div style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>{admin.role}</div>
           </div>
         )}
         <button
