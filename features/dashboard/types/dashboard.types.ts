@@ -8,3 +8,12 @@ export interface DashboardStats {
   new_users_today: number;
   total_users: number;
 }
+
+export interface LowBalanceUser {
+  user_id: string;
+  full_name: string;
+  phone_number: string;
+  balance_paise: number;
+  invoice_number: string;
+  scheduled_end: string;
+}

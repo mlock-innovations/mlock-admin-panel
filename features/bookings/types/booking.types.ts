@@ -50,6 +50,7 @@ export interface BookingWithEvents {
 }
 
 export interface BookingFilters {
+  [key: string]: string;
   status: string;
   fromDate: string;
   toDate: string;

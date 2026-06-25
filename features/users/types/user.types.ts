@@ -48,5 +48,6 @@ export interface UserListResponse {
 }
 
 export interface UserFilters {
+  [key: string]: string;
   search: string;
 }

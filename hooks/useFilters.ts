@@ -16,9 +16,7 @@
 // Generic T lets each feature define its own filter shape:
 //   useFilters<BookingFilters>({ status: '', search: '', fromDate: '', toDate: '' })
 //   useFilters<UserFilters>({ search: '', role: '' })
-
 import { useState, useCallback } from 'react';
-
 interface UseFiltersResult<T> {
   pending: T;
   applied: T;
@@ -28,34 +26,27 @@ interface UseFiltersResult<T> {
   clear: () => void;
   hasActive: boolean;
 }
-
-export function useFilters<T extends Record<string, string>>(
+export function useFilters<T extends Record<string, unknown>>(
   initialValues: T
 ): UseFiltersResult<T> {
   const [pending, setPendingState] = useState<T>(initialValues);
   const [applied, setApplied] = useState<T>(initialValues);
-
   const setPending = useCallback((key: keyof T, value: string) => {
     setPendingState((prev) => ({ ...prev, [key]: value }));
   }, []);
-
   const setPendingMultiple = useCallback((updates: Partial<T>) => {
     setPendingState((prev) => ({ ...prev, ...updates }));
   }, []);
-
   const apply = useCallback(() => {
     setApplied({ ...pending });
   }, [pending]);
-
   const clear = useCallback(() => {
     setPendingState(initialValues);
     setApplied(initialValues);
   }, [initialValues]);
-
   const hasActive = Object.values(applied).some(
     (v) => typeof v === 'string' && v.trim() !== ''
   );
-
   return {
     pending,
     applied,

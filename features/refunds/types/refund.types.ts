@@ -27,6 +27,7 @@ export interface RefundListResponse {
 }
 
 export interface RefundFilters {
+  [key: string]: string;
   status: string;
   fromDate: string;
   toDate: string;

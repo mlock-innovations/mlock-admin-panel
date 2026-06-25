@@ -38,6 +38,7 @@ export interface PaymentListResponse {
 }
 
 export interface PaymentFilters {
+  [key: string]: string;
   status: string;
   fromDate: string;
   toDate: string;
