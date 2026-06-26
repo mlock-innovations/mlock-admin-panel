@@ -22,7 +22,7 @@ export function NotificationsView() {
   const [broadcastForm, setBroadcastForm] = useState<Partial<BroadcastForm> | null>(null);
 
   function handleUseTemplate(template: NotificationTemplate) {
-    setBroadcastForm({ title: template.title, body: template.body, channel: template.channel });
+    setBroadcastForm({ title: template.title, body: template.body, channel: template.channel, subject: template.subject ?? '' });
   }
 
   const headerActions = (

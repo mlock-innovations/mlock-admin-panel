@@ -15,7 +15,7 @@ interface TemplatesPanelProps {
 }
 
 const EMPTY_FORM: CreateTemplateInput = {
-  name: '', title: '', body: '', channel: 'push', category: 'operational',
+  name: '', title: '', body: '', subject: '', channel: 'push', category: 'operational',
 };
 
 export function TemplatesPanel({ onUse }: TemplatesPanelProps) {
@@ -105,6 +105,10 @@ export function TemplatesPanel({ onUse }: TemplatesPanelProps) {
               <div><label style={labelStyle}>Title</label>
                 <input value={form.title} onChange={(e) => setField('title', e.target.value)} placeholder="Notification title" style={inputStyle} />
               </div>
+              {form.channel === 'email' && (
+                <div><label style={labelStyle}>Email Subject <span style={{ color: COLORS.textFaint, textTransform: 'none', fontSize: '10px' }}>(optional — uses title if blank)</span></label>
+                  <input value={form.subject ?? ''} onChange={(e) => setField('subject', e.target.value)} placeholder="e.g. Your booking is confirmed" style={inputStyle} /></div>
+              )}
               <div><label style={labelStyle}>Message Body</label>
                 <textarea value={form.body} onChange={(e) => setField('body', e.target.value)} placeholder="Use {{station}} or {{locker}} as placeholders" rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
               </div>
