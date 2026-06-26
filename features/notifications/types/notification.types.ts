@@ -16,6 +16,7 @@ export interface BroadcastForm {
   body: string;
   audience: 'all' | 'active_bookings' | 'specific';
   specificUserIds: string;
+  subject: string;
   channel: 'push' | 'sms' | 'email';
 }
 
@@ -25,6 +26,7 @@ export interface BroadcastPayload {
   channel: string;
   audience: string;
   userIds?: string[];
+  subject?: string;
 }
 
 export const CHANNEL_COLORS: Record<string, { color: string; bg: string; border: string }> = {

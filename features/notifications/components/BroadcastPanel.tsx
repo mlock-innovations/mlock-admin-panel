@@ -6,7 +6,7 @@ import { Bell } from 'lucide-react';
 import { COLORS } from '@/utils/constants';
 import { CHANNEL_COLORS, type BroadcastForm } from '../types/notification.types';
 
-const EMPTY_FORM: BroadcastForm = { title: '', body: '', audience: 'all', specificUserIds: '', channel: 'push' };
+const EMPTY_FORM: BroadcastForm = { title: '', body: '', audience: 'all', specificUserIds: '', channel: 'push', subject: '' };
 
 interface BroadcastPanelProps {
   onClose: () => void;
@@ -29,6 +29,7 @@ export function BroadcastPanel({ onClose, initialForm }: BroadcastPanelProps) {
       const payload = {
         title: form.title.trim(), body: form.body.trim(),
         channel: form.channel, audience: form.audience,
+        ...(form.channel === 'email' && { subject: form.subject.trim() || form.title.trim() }),
         ...(form.audience === 'specific' && form.specificUserIds.trim() && {
           userIds: form.specificUserIds.split(',').map((s) => s.trim()).filter(Boolean),
         }),
@@ -104,6 +105,11 @@ export function BroadcastPanel({ onClose, initialForm }: BroadcastPanelProps) {
 
           <div><label style={labelStyle}>Title *</label>
             <input value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. New feature available" style={inputStyle} /></div>
+
+          {form.channel === 'email' && (
+            <div><label style={labelStyle}>Email Subject <span style={{ color: COLORS.textFaint }}>(optional — uses title if blank)</span></label>
+              <input value={form.subject} onChange={(e) => set('subject', e.target.value)} placeholder="e.g. Exciting news from MLock" style={inputStyle} /></div>
+          )}
 
           <div><label style={labelStyle}>Message *</label>
             <textarea value={form.body} onChange={(e) => set('body', e.target.value)} placeholder="Write your notification message here…" rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
