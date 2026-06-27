@@ -5,6 +5,7 @@ import { sendBroadcast } from '../api/notifications.api';
 import { Bell } from 'lucide-react';
 import { COLORS } from '@/utils/constants';
 import { CHANNEL_COLORS, type BroadcastForm } from '../types/notification.types';
+import { UserSearchInput } from './UserSearchInput';
 
 const EMPTY_FORM: BroadcastForm = { title: '', body: '', audience: 'all', specificUserIds: '', channel: 'push', subject: '' };
 
@@ -99,8 +100,13 @@ export function BroadcastPanel({ onClose, initialForm }: BroadcastPanelProps) {
           </div>
 
           {form.audience === 'specific' && (
-            <div><label style={labelStyle}>User IDs (comma separated)</label>
-              <textarea value={form.specificUserIds} onChange={(e) => set('specificUserIds', e.target.value)} placeholder="uuid1, uuid2…" rows={3} style={{ ...inputStyle, resize: 'vertical' }} /></div>
+            <div>
+              <label style={labelStyle}>Search Users</label>
+              <UserSearchInput
+                selectedUserIds={form.specificUserIds ? form.specificUserIds.split(',').filter(Boolean) : []}
+                onChange={(ids) => set('specificUserIds', ids.join(','))}
+              />
+            </div>
           )}
 
           <div><label style={labelStyle}>Title *</label>
