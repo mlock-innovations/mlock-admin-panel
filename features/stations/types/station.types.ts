@@ -5,8 +5,14 @@ export interface Station {
   state: string;
   status: string;
   address_line1: string;
+  address_line2: string | null;
+  pincode: string;
   area: string;
   landmark: string | null;
+  contact_phone: string | null;
+  wifi_ssid: string | null;
+  wifi_password: string | null;
+  is_indoor: boolean;
   mqtt_client_id: string | null;
   total_lockers: number;
   available_lockers: number;
