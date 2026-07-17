@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useStationDetail } from '../hooks/useStationDetail';
 import { StationHeartbeat, getHeartbeatLabel } from './StationHeartbeat';
 import { LockerDetailPanel } from '@/features/lockers/components/LockerDetailPanel';
+import { useStationPhotos } from '../hooks/useStationPhotos';
+import { useCreateLocker } from '@/features/lockers/hooks/useCreateLocker';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { formatDate } from '@/utils/formatters';
 import { COLORS, STATION_STATUSES } from '@/utils/constants';
@@ -16,6 +18,12 @@ const LOCKER_STATUS_COLORS: Record<string, { bg: string; border: string; text: s
   maintenance: { bg: '#2a1a0a', border: '#4a2a0a', text: '#ff9f0a' },
   reserved:    { bg: '#1a0a2a', border: '#3a1a4a', text: '#bf5af2' },
 };
+
+const LOCKER_SIZE_OPTIONS = [
+  { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', label: 'Small' },
+  { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', label: 'Medium' },
+  { id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', label: 'Large' },
+];
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
@@ -67,7 +75,16 @@ export function StationDetailPanel({ stationId, onClose, onStatusChanged }: Stat
     deleteLoading, deleteError, removeStation,
     refresh,
   } = useStationDetail(stationId);
+  const {
+    photos, loading: photosLoading, error: photosError,
+    uploadLoading: photoUploadLoading, uploadError: photoUploadError,
+    deleteLoadingId: photoDeleteLoadingId, deleteError: photoDeleteError,
+    upload: uploadPhoto, remove: removePhoto,
+  } = useStationPhotos(stationId);
   const [selectedLockerId, setSelectedLockerId] = useState<string | null>(null);
+  const { createLoading: lockerCreateLoading, createError: lockerCreateError, createLocker } = useCreateLocker();
+  const [isAddingLocker, setIsAddingLocker] = useState(false);
+  const [lockerForm, setLockerForm] = useState({ lockerNumber: '', physicalPosition: '', sizeId: LOCKER_SIZE_OPTIONS[0].id });
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<StationEditPayload>({});
   const [deleteConfirming, setDeleteConfirming] = useState(false);
@@ -96,6 +113,26 @@ export function StationDetailPanel({ stationId, onClose, onStatusChanged }: Stat
       onStatusChanged();
       onClose();
     }
+  }
+  async function handleAddLocker() {
+    if (!lockerForm.lockerNumber || !lockerForm.physicalPosition) return;
+    const result = await createLocker({
+      stationId,
+      sizeId: lockerForm.sizeId,
+      lockerNumber: lockerForm.lockerNumber,
+      physicalPosition: lockerForm.physicalPosition,
+    });
+    if (result) {
+      setLockerForm({ lockerNumber: '', physicalPosition: '', sizeId: LOCKER_SIZE_OPTIONS[0].id });
+      setIsAddingLocker(false);
+      refresh();
+    }
+  }
+  async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadPhoto(file);
+    e.target.value = '';
   }
 
   function field(key: keyof StationEditPayload, label: string, type: 'text' | 'checkbox' = 'text') {
@@ -242,6 +279,93 @@ export function StationDetailPanel({ stationId, onClose, onStatusChanged }: Stat
                 </div>
               )}
 
+              {/* Add Locker */}
+              <div style={{ marginTop: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '11px', color: COLORS.textFaint, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    {detail.lockers.length === 0 ? 'No Lockers Yet' : 'Add Another Locker'}
+                  </div>
+                  <button onClick={() => setIsAddingLocker(!isAddingLocker)}
+                    style={{ fontSize: '12px', color: '#0071e3', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                    {isAddingLocker ? 'Cancel' : '+ Add Locker'}
+                  </button>
+                </div>
+                {lockerCreateError && <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '8px' }}>{lockerCreateError}</div>}
+                {isAddingLocker && (
+                  <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: '8px', padding: '14px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                      <div>
+                        <span style={fieldLabelStyle}>Locker Number</span>
+                        <input type="text" value={lockerForm.lockerNumber}
+                          onChange={(e) => setLockerForm({ ...lockerForm, lockerNumber: e.target.value })}
+                          style={inputStyle} placeholder="e.g. L04" />
+                      </div>
+                      <div>
+                        <span style={fieldLabelStyle}>Physical Position</span>
+                        <input type="text" value={lockerForm.physicalPosition}
+                          onChange={(e) => setLockerForm({ ...lockerForm, physicalPosition: e.target.value })}
+                          style={inputStyle} placeholder="e.g. row-1-col-1" />
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: '12px' }}>
+                      <span style={fieldLabelStyle}>Size</span>
+                      <select value={lockerForm.sizeId}
+                        onChange={(e) => setLockerForm({ ...lockerForm, sizeId: e.target.value })}
+                        style={inputStyle}>
+                        {LOCKER_SIZE_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={{ fontSize: '11px', color: COLORS.textFaint, marginBottom: '10px' }}>
+                      New lockers start in "maintenance" status until ESP32 hardware is paired.
+                    </div>
+                    <button onClick={() => void handleAddLocker()} disabled={lockerCreateLoading}
+                      style={{ padding: '7px 14px', borderRadius: '6px', fontSize: '12px', background: '#0071e3', border: 'none', color: '#fff', cursor: lockerCreateLoading ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
+                      {lockerCreateLoading ? 'Creating…' : 'Create Locker'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Photos */}
+              <div style={{ marginTop: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '11px', color: COLORS.textFaint, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Photos</div>
+                  <label style={{ fontSize: '12px', color: '#0071e3', cursor: photoUploadLoading ? 'not-allowed' : 'pointer' }}>
+                    {photoUploadLoading ? 'Uploading…' : '+ Add Photo'}
+                    <input type="file" accept="image/*" onChange={(e) => void handlePhotoSelected(e)} disabled={photoUploadLoading} style={{ display: 'none' }} />
+                  </label>
+                </div>
+                {photosError && <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '8px' }}>{photosError}</div>}
+                {photoUploadError && <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '8px' }}>{photoUploadError}</div>}
+                {photoDeleteError && <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '8px' }}>{photoDeleteError}</div>}
+                {photosLoading ? (
+                  <div style={{ fontSize: '12px', color: COLORS.textFaint, padding: '12px 0' }}>Loading photos…</div>
+                ) : photos.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: COLORS.textFaint, padding: '12px 0' }}>No photos yet.</div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                    {photos.map((p) => (
+                      <div key={p.id} style={{ position: 'relative', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${COLORS.borderLight}` }}>
+                        <img src={p.url} alt="" style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                        <button
+                          onClick={() => void removePhoto(p.id)}
+                          disabled={photoDeleteLoadingId === p.id}
+                          style={{
+                            position: 'absolute', top: '4px', right: '4px',
+                            background: 'rgba(0,0,0,0.7)', border: 'none', borderRadius: '4px',
+                            color: '#fff', fontSize: '11px', padding: '2px 6px',
+                            cursor: photoDeleteLoadingId === p.id ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          {photoDeleteLoadingId === p.id ? '…' : '✕'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               {/* Status change */}
               <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '1px solid #1a1a1a' }}>
                 <div style={{ fontSize: '12px', color: COLORS.textFaint, marginBottom: '10px' }}>Change Station Status</div>

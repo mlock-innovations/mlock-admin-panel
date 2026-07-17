@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useStations } from '../hooks/useStations';
 import { StationDetailPanel } from './StationDetailPanel';
+import { AddStationPanel } from './AddStationPanel';
 import { StationHeartbeat } from './StationHeartbeat';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,10 +13,20 @@ import { COLORS } from '@/utils/constants';
 export function StationsView() {
   const { stations, loading, error, refresh } = useStations();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
 
   return (
     <div style={{ padding: '32px', maxWidth: '1200px' }}>
-      <PageHeader title="Stations" description={stations.length > 0 ? `${stations.length} station${stations.length !== 1 ? 's' : ''}` : 'All MLock locker stations'} />
+      <PageHeader
+        title="Stations"
+        description={stations.length > 0 ? `${stations.length} station${stations.length !== 1 ? 's' : ''}` : 'All MLock locker stations'}
+        actions={
+          <button onClick={() => setIsAdding(true)}
+            style={{ padding: '8px 16px', borderRadius: '6px', fontSize: '13px', background: '#0071e3', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>
+            Add Station
+          </button>
+        }
+      />
 
       {error && <div style={{ background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, color: COLORS.dangerText, borderRadius: '8px', padding: '12px 16px', fontSize: '13px', marginBottom: '16px' }}>{error}</div>}
 
@@ -80,6 +91,10 @@ export function StationsView() {
 
       {selectedId && (
         <StationDetailPanel stationId={selectedId} onClose={() => setSelectedId(null)} onStatusChanged={refresh} />
+      )}
+
+      {isAdding && (
+        <AddStationPanel onClose={() => setIsAdding(false)} onCreated={refresh} />
       )}
     </div>
   );
