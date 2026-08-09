@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { useLockerDetail } from '../hooks/useLockerDetail';
 import { STATUS_COLORS } from './LockerCard';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { formatDate, formatRupees } from '@/utils/formatters';
 import { COLORS } from '@/utils/constants';
+import type { LockerEditPayload } from '../api/lockers.api';
+import type { LockerWithStation } from '../types/locker.types';
 
 const STATUS_BADGE_MAP: Record<string, 'active' | 'inactive' | 'warning' | 'critical' | 'pending'> = {
   available: 'active', occupied: 'pending', maintenance: 'warning',
@@ -16,6 +19,39 @@ const CMD_STATUS_COLORS: Record<string, string> = {
   executed: '#30d158', failed: '#ff6b6b', timeout: '#ff6b6b',
 };
 
+const LOCKER_SIZE_OPTIONS = [
+  { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', label: 'Small' },
+  { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', label: 'Medium' },
+  { id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', label: 'Large' },
+];
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '8px 10px',
+  fontSize: '13px',
+  background: '#0a0a0a',
+  border: `1px solid ${COLORS.border}`,
+  borderRadius: '6px',
+  color: COLORS.text,
+  outline: 'none',
+  marginTop: '4px',
+};
+
+const fieldLabelStyle: React.CSSProperties = {
+  fontSize: '11px',
+  color: COLORS.textFaint,
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+};
+
+function formFromLocker(locker: LockerWithStation): LockerEditPayload {
+  return {
+    locker_number: locker.locker_number,
+    physical_position: locker.physical_position ?? '',
+    size_id: locker.size_id ?? '',
+  };
+}
+
 interface LockerDetailPanelProps {
   lockerId: string;
   onClose: () => void;
@@ -23,13 +59,42 @@ interface LockerDetailPanelProps {
 }
 
 export function LockerDetailPanel({ lockerId, onClose, onStatusChanged }: LockerDetailPanelProps) {
-  const { detail, loading, error, statusLoading, statusError, changeStatus } = useLockerDetail(lockerId);
+  const {
+    detail, loading, error,
+    statusLoading, statusError, changeStatus,
+    editLoading, editError, editDetails,
+    deleteLoading, deleteError, removeLocker,
+  } = useLockerDetail(lockerId);
   const locker = detail?.locker;
   const colors = STATUS_COLORS[locker?.status ?? 'offline'] ?? STATUS_COLORS.offline;
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState<LockerEditPayload>({});
+  const [deleteConfirming, setDeleteConfirming] = useState(false);
 
   async function handleStatusChange(newStatus: string) {
     const success = await changeStatus(newStatus);
     if (success) onStatusChanged();
+  }
+
+  function handleStartEdit() {
+    if (locker) setEditForm(formFromLocker(locker));
+    setIsEditing(true);
+  }
+
+  async function handleSaveEdit() {
+    const success = await editDetails(editForm);
+    if (success) {
+      setIsEditing(false);
+      onStatusChanged();
+    }
+  }
+
+  async function handleConfirmDelete() {
+    const success = await removeLocker();
+    if (success) {
+      onStatusChanged();
+      onClose();
+    }
   }
 
   return (
@@ -41,14 +106,19 @@ export function LockerDetailPanel({ lockerId, onClose, onStatusChanged }: Locker
             <div style={{ fontSize: '13px', color: COLORS.textFaint, marginBottom: '4px' }}>Locker Detail</div>
             <div style={{ fontSize: '20px', fontWeight: '700', color: colors.text }}>{locker?.locker_number ?? '—'}</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: `1px solid ${COLORS.border}`, color: COLORS.textMuted, borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px' }}>Close</button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {locker && !isEditing && (
+              <button onClick={handleStartEdit} style={{ background: 'none', border: `1px solid ${COLORS.border}`, color: '#0071e3', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px' }}>Edit</button>
+            )}
+            <button onClick={onClose} style={{ background: 'none', border: `1px solid ${COLORS.border}`, color: COLORS.textMuted, borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px' }}>Close</button>
+          </div>
         </div>
 
         <div style={{ padding: '24px', flex: 1 }}>
           {loading && <div style={{ color: COLORS.textFaint, fontSize: '13px', paddingTop: '32px', textAlign: 'center' }}>Loading…</div>}
           {error && <div style={{ background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, color: COLORS.dangerText, borderRadius: '8px', padding: '12px 16px', fontSize: '13px' }}>{error}</div>}
 
-          {detail && locker && (
+          {detail && locker && !isEditing && (
             <>
               <div style={{ background: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '8px', padding: '16px', marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <StatusBadge status={STATUS_BADGE_MAP[locker.status] ?? 'inactive'} label={locker.status} />
@@ -132,7 +202,71 @@ export function LockerDetailPanel({ lockerId, onClose, onStatusChanged }: Locker
                   ))}
                 </div>
               </div>
+
+              <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: `1px solid ${COLORS.dangerBorder}` }}>
+                <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '10px' }}>Danger Zone</div>
+                {deleteError && <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '8px' }}>{deleteError}</div>}
+                {!deleteConfirming ? (
+                  <button onClick={() => setDeleteConfirming(true)}
+                    style={{ padding: '7px 14px', borderRadius: '6px', fontSize: '12px', background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, color: COLORS.dangerText, cursor: 'pointer' }}>
+                    Delete Locker
+                  </button>
+                ) : (
+                  <div style={{ background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, borderRadius: '8px', padding: '14px' }}>
+                    <div style={{ fontSize: '13px', color: COLORS.dangerText, marginBottom: '10px' }}>
+                      This will delete locker {locker.locker_number}. This cannot be undone from the UI. Are you sure?
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button onClick={() => void handleConfirmDelete()} disabled={deleteLoading}
+                        style={{ padding: '7px 14px', borderRadius: '6px', fontSize: '12px', background: COLORS.dangerText, border: 'none', color: '#111', cursor: deleteLoading ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
+                        {deleteLoading ? 'Deleting…' : 'Yes, Delete'}
+                      </button>
+                      <button onClick={() => setDeleteConfirming(false)} disabled={deleteLoading}
+                        style={{ padding: '7px 14px', borderRadius: '6px', fontSize: '12px', background: 'none', border: `1px solid ${COLORS.border}`, color: '#aaa', cursor: 'pointer' }}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
+          )}
+
+          {detail && locker && isEditing && (
+            <div>
+              {editError && <div style={{ background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, color: COLORS.dangerText, borderRadius: '8px', padding: '12px 16px', fontSize: '13px', marginBottom: '16px' }}>{editError}</div>}
+
+              <div style={{ marginBottom: '12px' }}>
+                <span style={fieldLabelStyle}>Locker Number</span>
+                <input type="text" value={editForm.locker_number ?? ''} onChange={(e) => setEditForm({ ...editForm, locker_number: e.target.value })} style={inputStyle} />
+              </div>
+
+              <div style={{ marginBottom: '12px' }}>
+                <span style={fieldLabelStyle}>Physical Position</span>
+                <input type="text" value={editForm.physical_position ?? ''} onChange={(e) => setEditForm({ ...editForm, physical_position: e.target.value })} style={inputStyle} />
+              </div>
+
+              <div style={{ marginBottom: '12px' }}>
+                <span style={fieldLabelStyle}>Size</span>
+                <select value={editForm.size_id ?? ''} onChange={(e) => setEditForm({ ...editForm, size_id: e.target.value })} style={inputStyle}>
+                  <option value="">Select a size</option>
+                  {LOCKER_SIZE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', marginTop: '20px' }}>
+                <button onClick={() => void handleSaveEdit()} disabled={editLoading}
+                  style={{ padding: '8px 16px', borderRadius: '6px', fontSize: '13px', background: '#0071e3', border: 'none', color: '#fff', cursor: editLoading ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
+                  {editLoading ? 'Saving…' : 'Save Changes'}
+                </button>
+                <button onClick={() => setIsEditing(false)} disabled={editLoading}
+                  style={{ padding: '8px 16px', borderRadius: '6px', fontSize: '13px', background: 'none', border: `1px solid ${COLORS.border}`, color: '#aaa', cursor: 'pointer' }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
