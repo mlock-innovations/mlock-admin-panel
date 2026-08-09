@@ -33,3 +33,25 @@ export async function updateLockerStatus(lockerId: string, status: string): Prom
   });
   await handleResponse<unknown>(res);
 }
+
+export interface LockerEditPayload {
+  locker_number?: string;
+  physical_position?: string;
+  size_id?: string;
+}
+
+export async function updateLockerDetails(lockerId: string, payload: LockerEditPayload): Promise<void> {
+  const res = await fetch(`/api/admin/lockers/${lockerId}/details`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  await handleResponse<unknown>(res);
+}
+
+export async function deleteLocker(lockerId: string): Promise<void> {
+  const res = await fetch(`/api/admin/lockers/${lockerId}`, {
+    method: 'DELETE',
+  });
+  await handleResponse<unknown>(res);
+}

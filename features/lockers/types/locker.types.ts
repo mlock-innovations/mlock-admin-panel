@@ -6,6 +6,7 @@ export interface Locker {
   door_status: string | null;
   esp32_unit_id: string | null;
   last_ping_at: string | null;
+  size_id?: string;
   size_name: string | null;
   size: string | null;
   width_cm: number | null;

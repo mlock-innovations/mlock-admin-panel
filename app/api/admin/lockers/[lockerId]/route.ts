@@ -44,3 +44,22 @@ export async function PATCH(
   if (!res.ok) return NextResponse.json({ error: data.message ?? data.error?.message }, { status: res.status });
   return NextResponse.json(data.data);
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: Promise<{ lockerId: string }> }
+): Promise<NextResponse> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
+
+  const { lockerId } = await params;
+
+  const res = await fetch(`${ADMIN_API_URL}/admin/lockers/${lockerId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) return NextResponse.json({ error: data.error?.message ?? data.message }, { status: res.status });
+  return NextResponse.json(data.data);
+}

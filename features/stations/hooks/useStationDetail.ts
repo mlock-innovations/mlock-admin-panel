@@ -1,8 +1,8 @@
 'use client';
-
 import { useState, useEffect, useCallback } from 'react';
-import { fetchStationDetail, updateStationStatus } from '../api/stations.api';
+import { fetchStationDetail, updateStationStatus, updateStationDetails, deleteStation } from '../api/stations.api';
 import type { StationDetail } from '../types/station.types';
+import type { StationEditPayload } from '../api/stations.api';
 
 interface UseStationDetailResult {
   detail: StationDetail | null;
@@ -10,7 +10,13 @@ interface UseStationDetailResult {
   error: string;
   statusLoading: boolean;
   statusError: string;
+  editLoading: boolean;
+  editError: string;
+  deleteLoading: boolean;
+  deleteError: string;
   changeStatus: (newStatus: string) => Promise<boolean>;
+  editDetails: (payload: StationEditPayload) => Promise<boolean>;
+  removeStation: () => Promise<boolean>;
   refresh: () => void;
 }
 
@@ -20,6 +26,10 @@ export function useStationDetail(stationId: string | null): UseStationDetailResu
   const [error, setError] = useState('');
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState('');
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const load = useCallback(async () => {
     if (!stationId) { setDetail(null); return; }
@@ -53,5 +63,42 @@ export function useStationDetail(stationId: string | null): UseStationDetailResu
     }
   }, [stationId, load]);
 
-  return { detail, loading, error, statusLoading, statusError, changeStatus, refresh: load };
+  const editDetails = useCallback(async (payload: StationEditPayload): Promise<boolean> => {
+    if (!stationId) return false;
+    setEditLoading(true);
+    setEditError('');
+    try {
+      await updateStationDetails(stationId, payload);
+      await load();
+      setEditLoading(false);
+      return true;
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Failed to update station');
+      setEditLoading(false);
+      return false;
+    }
+  }, [stationId, load]);
+
+  const removeStation = useCallback(async (): Promise<boolean> => {
+    if (!stationId) return false;
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      await deleteStation(stationId);
+      setDeleteLoading(false);
+      return true;
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete station');
+      setDeleteLoading(false);
+      return false;
+    }
+  }, [stationId]);
+
+  return {
+    detail, loading, error,
+    statusLoading, statusError, changeStatus,
+    editLoading, editError, editDetails,
+    deleteLoading, deleteError, removeStation,
+    refresh: load,
+  };
 }
