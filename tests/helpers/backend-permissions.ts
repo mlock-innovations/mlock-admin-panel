@@ -1,0 +1,21 @@
+// A copy of the backend's permission list (src/modules/admin/permission-catalogue.ts in mlock-backend),
+// resource by resource, with "read" included. If the backend list changes, change this copy too.
+export const BACKEND_PERMISSIONS: Record<string, readonly string[]> = {
+  stations: ['read', 'write'],
+  lockers: ['read', 'write'],
+  bookings: ['read', 'override'],
+  users: ['read', 'write'],
+  payments: ['read', 'refund', 'handle_alerts'],
+  wallet: ['read', 'reconciliation'],
+  pricing: ['read', 'write'],
+  coupons: ['read', 'write', 'deactivate'],
+  notifications: ['read', 'write', 'broadcast'],
+  hardware: ['read', 'write', 'acknowledge_alerts'],
+  support_tickets: ['read', 'write'],
+  analytics: ['read'],
+  revenue_reports: ['read'],
+  audit_log: ['read'],
+  app_content: ['read', 'write'],
+  roles: ['read', 'write'],
+  invites: ['read', 'write'],
+};
