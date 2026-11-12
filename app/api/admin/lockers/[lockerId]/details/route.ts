@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -15,7 +16,7 @@ export async function PATCH(
   const { lockerId } = await params;
   const body = await req.json();
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/lockers/${lockerId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/lockers/${lockerId}`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token}`,

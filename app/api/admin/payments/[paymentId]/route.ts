@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -13,7 +14,7 @@ export async function GET(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { paymentId } = await params;
-  const res = await fetch(`${ADMIN_API_URL}/admin/payments/${paymentId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();

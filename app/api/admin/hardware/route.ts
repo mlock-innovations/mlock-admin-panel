@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -10,10 +11,10 @@ export async function GET(): Promise<NextResponse> {
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const [alertsRes, commandsRes] = await Promise.all([
-    fetch(`${ADMIN_API_URL}/admin/hardware/alerts?limit=50`, {
+    backendFetch(`${ADMIN_API_URL}/admin-panel/hardware/alerts?limit=50`, {
       headers: { Authorization: `Bearer ${token}` },
     }),
-    fetch(`${ADMIN_API_URL}/admin/hardware/commands?limit=20`, {
+    backendFetch(`${ADMIN_API_URL}/admin-panel/hardware/commands?limit=20`, {
       headers: { Authorization: `Bearer ${token}` },
     }),
   ]);

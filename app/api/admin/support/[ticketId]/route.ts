@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -13,7 +14,7 @@ export async function GET(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { ticketId } = await params;
-  const res = await fetch(`${ADMIN_API_URL}/admin/support/${ticketId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/support-tickets/${ticketId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
@@ -31,7 +32,7 @@ export async function PATCH(
 
   const { ticketId } = await params;
   const body = await req.json();
-  const res = await fetch(`${ADMIN_API_URL}/admin/support/${ticketId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/support-tickets/${ticketId}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

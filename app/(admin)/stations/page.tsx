@@ -1,4 +1,10 @@
+import { Suspense } from 'react';
 import { StationsView } from '@/features/stations/components/StationsView';
+
 export default function StationsPage() {
-  return <StationsView />;
+  return (
+    <Suspense fallback={null}>
+      <StationsView />
+    </Suspense>
+  );
 }

@@ -1,12 +1,16 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
-const INVENTORY_URL = process.env.INVENTORY_SERVICE_URL ?? 'http://localhost:3003';
+const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL ?? 'http://localhost:3010';
 const COOKIE_NAME = 'mlock_admin_token';
 
-// inventory-service's POST /lockers has no internal-secret auth (a known,
-// flagged gap — see backend commit 46229da), so this proxy's only real
-// protection is the admin-login check below.
+// POST /admin-panel/lockers (locker-crud-admin.routes.ts) is a real,
+// admin-JWT-authenticated route. This proxy previously pointed at
+// inventory-service's unauthenticated POST /lockers, which was never
+// actually ported into the monolith - a dead route, hence "Route not
+// found". Fixed to hit the real admin-panel endpoint with the admin's
+// session token, matching every other admin proxy in this codebase.
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -14,12 +18,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const body = await req.json();
 
-  const res = await fetch(`${INVENTORY_URL}/api/v1/lockers`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/lockers`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify(body),
   });
   const data = await res.json();
   if (!res.ok) return NextResponse.json({ error: data.error?.message ?? data.message }, { status: res.status });
-  return NextResponse.json(data.data);
+  // Backend wraps the created row one level deeper than this proxy's
+  // callers expect: { success, data: { locker } }, not { success, data }.
+  return NextResponse.json(data.data.locker);
 }

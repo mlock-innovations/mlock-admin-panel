@@ -1,18 +1,14 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-
-const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL ?? 'http://localhost:3010';
-const COOKIE_NAME = 'mlock_admin_token';
+import { NextRequest, NextResponse } from 'next/server';
+import { errorResponse, forwardToBackend } from '@/lib/admin-proxy';
+import { pickRoleFields } from '@/lib/role-proxy';
 
 export async function GET(): Promise<NextResponse> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
-  if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
+  return forwardToBackend('/admin-panel/roles', { method: 'GET' });
+}
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/roles/`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) return NextResponse.json({ error: data.message }, { status: res.status });
-  return NextResponse.json(data.data);
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  const raw: unknown = await req.json().catch(() => null);
+  const picked = pickRoleFields(raw, 'create');
+  if (!picked.ok) return errorResponse(picked.message, 400);
+  return forwardToBackend('/admin-panel/roles', { method: 'POST', body: picked.body });
 }

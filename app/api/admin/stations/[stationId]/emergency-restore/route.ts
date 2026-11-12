@@ -7,7 +7,7 @@ export async function POST(
 ): Promise<NextResponse> {
   const { stationId } = await params;
   const { data, status, ok } = await adminFetch(
-    `/admin/stations/${stationId}/emergency-restore`,
+    `/admin-panel/stations/${stationId}/emergency-restore`,
     { method: 'POST', body: JSON.stringify({}) }
   );
   if (status === 401) return unauthorized();

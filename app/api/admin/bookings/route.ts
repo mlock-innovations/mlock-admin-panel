@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -11,9 +12,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // Forward all query params from the frontend to the backend
   const search = req.nextUrl.searchParams.toString();
-  const url = `${ADMIN_API_URL}/admin/bookings/${search ? `?${search}` : ''}`;
+  const url = `${ADMIN_API_URL}/admin-panel/bookings/${search ? `?${search}` : ''}`;
 
-  const res = await fetch(url, {
+  const res = await backendFetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();

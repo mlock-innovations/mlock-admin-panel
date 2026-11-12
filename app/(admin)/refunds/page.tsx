@@ -1,4 +1,10 @@
-import { RefundsView } from '@/features/refunds/components/RefundsView';
+import { Suspense } from 'react';
+import { RefundsListView } from '@/features/refunds/components/RefundsListView';
+
 export default function RefundsPage() {
-  return <RefundsView />;
+  return (
+    <Suspense fallback={null}>
+      <RefundsListView />
+    </Suspense>
+  );
 }
