@@ -19,10 +19,10 @@ interface UseLockersResult {
   refresh: () => void;
 }
 
-export function useLockers(): UseLockersResult {
+export function useLockers(initialStationId: string | null = null): UseLockersResult {
   const [stations, setStations] = useState<StationOption[]>([]);
   const [lockers, setLockers] = useState<Locker[]>([]);
-  const [selectedStationId, setSelectedStationId] = useState('');
+  const [selectedStationId, setSelectedStationId] = useState(initialStationId ?? '');
   const [statusFilter, setStatusFilter] = useState('');
   const [loadingStations, setLoadingStations] = useState(true);
   const [loadingLockers, setLoadingLockers] = useState(false);
@@ -32,7 +32,9 @@ export function useLockers(): UseLockersResult {
     fetchStationsForLockers()
       .then((data) => {
         setStations(data);
-        if (data.length > 0) setSelectedStationId(data[0].id);
+        if (data.length > 0) {
+          setSelectedStationId((current) => (data.some((s) => s.id === current) ? current : data[0].id));
+        }
       })
       .catch(() => setError('Failed to load stations'))
       .finally(() => setLoadingStations(false));

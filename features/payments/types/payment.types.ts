@@ -1,6 +1,10 @@
+import type { LifecycleTraceEntry } from '@/types/common.types';
+
 export interface Payment {
   id: string;
-  booking_id: string;
+  payment_type: 'booking' | 'wallet_topup';
+  booking_id: string | null;
+  user_id: string | null;
   invoice_number: string | null;
   amount_paise: number;
   currency: string;
@@ -22,6 +26,9 @@ export interface Refund {
   reason: string;
   status: string;
   initiated_by: string;
+  /** How the money went back: "razorpay" (original payment method) or "wallet". */
+  method: string;
+  wallet_transaction_id: string | null;
   razorpay_refund_id: string | null;
   processed_at: string | null;
   created_at: string;
@@ -30,6 +37,7 @@ export interface Refund {
 export interface PaymentDetail {
   payment: Payment & { booking_status: string | null };
   refunds: Refund[];
+  lifecycleTrace: LifecycleTraceEntry[];
 }
 
 export interface PaymentListResponse {
@@ -42,4 +50,5 @@ export interface PaymentFilters {
   status: string;
   fromDate: string;
   toDate: string;
+  search: string;
 }

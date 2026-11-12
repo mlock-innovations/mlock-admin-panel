@@ -12,8 +12,11 @@ import type {
   ForceCompletePayload,
   ForceUnlockPayload,
   ReassignLockerPayload,
+  ResolveDoorOpenPayload,
+  ResolveDoorOpenResult,
 } from '../types/booking.types';
 import { DEFAULT_PAGE_SIZE } from '@/utils/constants';
+import type { BookingsSummary } from '../lib/bookings-summary';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -41,10 +44,7 @@ export async function fetchBookings(
   if (filters.status)   params.set('status', filters.status);
   if (filters.fromDate) params.set('fromDate', filters.fromDate);
   if (filters.toDate)   params.set('toDate', filters.toDate);
-  if (filters.search) {
-    const isInvoice = filters.search.toUpperCase().startsWith('MLK-');
-    params.set(isInvoice ? 'invoiceNumber' : 'search', filters.search);
-  }
+  if (filters.search) params.set('search', filters.search);
 
   params.set('limit', String(pageSize));
   params.set('offset', String(page * pageSize));
@@ -122,4 +122,27 @@ export async function reassignBookingLocker(
     body: JSON.stringify(payload),
   });
   await handleResponse<unknown>(res);
+}
+
+// ── Resolve Door Left Open ────────────────────────────────────────────────────
+
+export async function resolveDoorOpenBooking(
+  bookingId: string,
+  payload: ResolveDoorOpenPayload
+): Promise<ResolveDoorOpenResult> {
+  const res = await fetch(`/api/admin/bookings/${bookingId}/resolve-door-open`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await handleResponse<{ data?: ResolveDoorOpenResult } & Partial<ResolveDoorOpenResult>>(res);
+  return (json.data ?? json) as ResolveDoorOpenResult;
+}
+
+// ── Summary ───────────────────────────────────────────────────────────────────
+
+export async function fetchBookingsSummary(): Promise<BookingsSummary> {
+  const res = await fetch('/api/admin/bookings/summary', { cache: 'no-store' });
+  const body = await handleResponse<{ data: BookingsSummary }>(res);
+  return body.data;
 }

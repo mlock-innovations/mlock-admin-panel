@@ -1,5 +1,6 @@
 import type { LockerDetail, StationWithLockers } from '../types/locker.types';
 import type { StationOption } from '../types/locker.types';
+import type { BookingListResponse } from '@/features/bookings/types/booking.types';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) { window.location.href = '/login'; throw new Error('Unauthenticated'); }
@@ -35,9 +36,14 @@ export async function updateLockerStatus(lockerId: string, status: string): Prom
 }
 
 export interface LockerEditPayload {
-  locker_number?: string;
-  physical_position?: string;
-  size_id?: string;
+  esp32UnitId?: string;
+  lockerNumber?: string;
+  rowPosition?: number;
+  columnPosition?: number;
+  size?: 'small' | 'medium' | 'large' | 'phone';
+  heightCm?: number;
+  widthCm?: number;
+  depthCm?: number;
 }
 
 export async function updateLockerDetails(lockerId: string, payload: LockerEditPayload): Promise<void> {
@@ -54,4 +60,11 @@ export async function deleteLocker(lockerId: string): Promise<void> {
     method: 'DELETE',
   });
   await handleResponse<unknown>(res);
+}
+
+/** One page of this locker's booking history, newest first. `page` counts from 0. */
+export async function fetchLockerBookings(lockerId: string, page: number, pageSize: number): Promise<BookingListResponse> {
+  const params = new URLSearchParams({ lockerId, limit: String(pageSize), offset: String(page * pageSize) });
+  const res = await fetch(`/api/admin/bookings?${params.toString()}`, { cache: 'no-store' });
+  return handleResponse<BookingListResponse>(res);
 }

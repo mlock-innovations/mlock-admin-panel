@@ -1,32 +1,33 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 import { fetchDashboardStats } from '../api/dashboard.api';
+import { createDashboardState, dashboardReducer } from '../lib/dashboard-state';
 import type { DashboardStats } from '../types/dashboard.types';
 import { REFRESH_INTERVAL_DASHBOARD } from '@/utils/constants';
 
 interface UseDashboardResult {
   stats: DashboardStats | null;
+  // True only while there is nothing to show yet.
   loading: boolean;
+  // True while a later reload runs; the old numbers stay on screen.
+  refreshing: boolean;
   error: string;
+  // When the numbers on screen were last fetched successfully.
+  updatedAt: Date | null;
   refresh: () => void;
 }
 
 export function useDashboard(): UseDashboardResult {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [state, dispatch] = useReducer(dashboardReducer, undefined, createDashboardState);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    dispatch({ type: 'loadStarted' });
     try {
-      const data = await fetchDashboardStats();
-      setStats(data);
+      const stats = await fetchDashboardStats();
+      dispatch({ type: 'loaded', stats, at: new Date() });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard');
-    } finally {
-      setLoading(false);
+      dispatch({ type: 'failed', message: err instanceof Error ? err.message : 'Failed to load dashboard' });
     }
   }, []);
 
@@ -36,5 +37,12 @@ export function useDashboard(): UseDashboardResult {
     return () => clearInterval(interval);
   }, [load]);
 
-  return { stats, loading, error, refresh: load };
+  return {
+    stats: state.stats,
+    loading: state.loading,
+    refreshing: state.refreshing,
+    error: state.error,
+    updatedAt: state.updatedAt,
+    refresh: load,
+  };
 }

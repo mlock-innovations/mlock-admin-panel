@@ -3,12 +3,14 @@ import type {
   EmergencyOfflineResult,
   EmergencyRestoreResult,
 } from '../types/emergency.types';
+import { apiErrorMessage } from '../lib/emergency-list';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) { window.location.href = '/login'; throw new Error('Unauthenticated'); }
-  const body = await res.json() as { data?: T; error?: string; success?: boolean };
-  if (!res.ok) throw new Error((body.error as string) ?? `Request failed: ${res.status}`);
-  return (body.data ?? body) as T;
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(apiErrorMessage(body, res.status));
+  if (typeof body === 'object' && body !== null && 'data' in body) return (body as { data: T }).data;
+  return body as T;
 }
 
 export async function fetchEmergencyStatus(): Promise<EmergencyStationStatus[]> {

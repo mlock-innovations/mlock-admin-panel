@@ -1,12 +1,21 @@
 // ─── BookingOverrideActions ───────────────────────────────────────────────────
-// Override actions for a booking — force complete, force unlock, reassign locker.
-// These are destructive admin-only actions. Each requires a reason and confirmation.
-// Shown below the cancel action in BookingDetailPanel.
+// Override actions for a booking — force complete and force unlock.
+// These are admin-only actions that bypass the normal booking flow. Each one
+// asks for a reason in a dialog before anything is sent.
+// Shown in the Actions tab of the booking detail.
 
 'use client';
 
-import { useState } from 'react';
-import { COLORS, CANCELLABLE_BOOKING_STATUSES } from '@/utils/constants';
+import { useId, useState, type FormEvent } from 'react';
+import { Check, DoorOpen } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import ErrorBanner from '@/components/shared/ErrorBanner';
+import IconTile from '@/components/shared/IconTile';
+import type { Tone } from '@/components/shared/tone';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { CANCELLABLE_BOOKING_STATUSES } from '@/utils/constants';
 import type { BookingStatus } from '@/utils/constants';
 
 interface BookingOverrideActionsProps {
@@ -22,31 +31,42 @@ interface BookingOverrideActionsProps {
   clearActionError: () => void;
 }
 
-type ActiveAction = 'force-complete' | 'force-unlock' | null;
+type ActionKey = 'force-complete' | 'force-unlock';
 
-const ACTION_CONFIG = {
+interface ActionConfig {
+  label: string;
+  description: string;
+  buttonLabel: string;
+  confirmingLabel: string;
+  tone: Tone;
+  icon: LucideIcon;
+}
+
+const ACTION_KEYS: ActionKey[] = ['force-complete', 'force-unlock'];
+
+const ACTIONS: Record<ActionKey, ActionConfig> = {
   'force-complete': {
-    label: 'Force Complete',
+    label: 'Force complete',
     description: 'Mark this booking as completed immediately. Frees the locker. Use when user has collected items but system did not register checkout.',
-    buttonLabel: 'Confirm Force Complete',
-    confirmingLabel: 'Completing…',
-    color: '#ff9f0a',
-    bg: '#141000',
-    border: '#3a2800',
+    buttonLabel: 'Confirm force complete',
+    confirmingLabel: 'Completing\u2026',
+    tone: 'warning',
+    icon: Check,
   },
   'force-unlock': {
-    label: 'Force Unlock Locker',
+    label: 'Force unlock locker',
     description: 'Send an emergency unlock command to the locker hardware. Use when a user is physically unable to open their locker.',
-    buttonLabel: 'Send Unlock Command',
-    confirmingLabel: 'Sending…',
-    color: '#bf5af2',
-    bg: '#140720',
-    border: '#3a1a4a',
+    buttonLabel: 'Send unlock command',
+    confirmingLabel: 'Sending\u2026',
+    tone: 'info',
+    icon: DoorOpen,
   },
-} as const;
+};
+
+const TEXTAREA_CLASS =
+  'w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
 export function BookingOverrideActions({
-  bookingId,
   bookingStatus,
   actionLoading,
   actionError,
@@ -55,27 +75,35 @@ export function BookingOverrideActions({
   onActionSuccess,
   clearActionError,
 }: BookingOverrideActionsProps) {
-  const [expanded, setExpanded] = useState(false);
-  const [activeAction, setActiveAction] = useState<ActiveAction>(null);
+  const [open, setOpen] = useState(false);
+  const [activeAction, setActiveAction] = useState<ActionKey>('force-complete');
   const [reason, setReason] = useState('');
   const [adminNote, setAdminNote] = useState('');
+  const reasonId = useId();
+  const noteId = useId();
 
   const canOverride = CANCELLABLE_BOOKING_STATUSES.includes(bookingStatus as BookingStatus);
 
   if (!canOverride) return null;
 
-  function openAction(action: ActiveAction) {
+  function openAction(action: ActionKey) {
     setActiveAction(action);
+    setReason('');
+    setAdminNote('');
+    clearActionError();
+    setOpen(true);
+  }
+
+  function closeAction() {
+    setOpen(false);
     setReason('');
     setAdminNote('');
     clearActionError();
   }
 
-  function closeAction() {
-    setActiveAction(null);
-    setReason('');
-    setAdminNote('');
-    clearActionError();
+  function handleOpenChange(next: boolean) {
+    if (actionLoading) return;
+    if (!next) closeAction();
   }
 
   async function handleSubmit() {
@@ -92,152 +120,90 @@ export function BookingOverrideActions({
     }
   }
 
-  const config = activeAction ? ACTION_CONFIG[activeAction] : null;
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void handleSubmit();
+  }
+
+  const config = ACTIONS[activeAction];
+  const ready = reason.trim() !== '';
 
   return (
-    <div style={{ marginTop: '16px' }}>
-      {/* Collapsible header */}
-      <button
-        onClick={() => setExpanded((e) => !e)}
-        style={{
-          width: '100%', padding: '10px 14px',
-          background: '#111', border: `1px solid ${COLORS.border}`,
-          borderRadius: '8px', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          color: COLORS.textMuted, fontSize: '12px', fontWeight: '600',
-          textTransform: 'uppercase', letterSpacing: '0.05em',
-        }}
-      >
-        <span>Override Actions</span>
-        <span style={{ fontSize: '14px', color: COLORS.textFaint }}>
-          {expanded ? '▲' : '▼'}
-        </span>
-      </button>
+    <section aria-label="Override actions" className="space-y-3">
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        These actions bypass the normal booking flow. Every action is logged to the audit trail with your admin ID.
+      </p>
 
-      {expanded && (
-        <div style={{
-          border: `1px solid ${COLORS.border}`,
-          borderTop: 'none',
-          borderRadius: '0 0 8px 8px',
-          padding: '16px',
-          background: '#0d0d0d',
-        }}>
-          <div style={{ fontSize: '11px', color: COLORS.textFaint, marginBottom: '14px', lineHeight: '1.6' }}>
-            These actions bypass normal booking flow. Every action is logged to the audit trail with your admin ID.
-          </div>
-
-          {/* Action buttons — shown when no action is active */}
-          {!activeAction && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {(Object.entries(ACTION_CONFIG) as [ActiveAction, typeof ACTION_CONFIG['force-complete']][]).map(([key, cfg]) => (
-                <button
-                  key={key}
-                  onClick={() => openAction(key)}
-                  disabled={actionLoading}
-                  style={{
-                    padding: '10px 14px', borderRadius: '7px', fontSize: '12px',
-                    fontWeight: '600', cursor: actionLoading ? 'not-allowed' : 'pointer',
-                    background: cfg.bg, border: `1px solid ${cfg.border}`,
-                    color: cfg.color, textAlign: 'left',
-                  }}
-                >
-                  {cfg.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Active action form */}
-          {activeAction && config && (
-            <div>
-              <div style={{
-                padding: '10px 14px', borderRadius: '7px', marginBottom: '14px',
-                background: config.bg, border: `1px solid ${config.border}`,
-              }}>
-                <div style={{ fontSize: '12px', fontWeight: '600', color: config.color, marginBottom: '4px' }}>
-                  {config.label}
-                </div>
-                <div style={{ fontSize: '11px', color: COLORS.textFaint, lineHeight: '1.5' }}>
-                  {config.description}
-                </div>
+      {ACTION_KEYS.map((key) => {
+        const item = ACTIONS[key];
+        return (
+          <div key={key} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
+            <IconTile icon={item.icon} tone={item.tone} size={36} />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-foreground">{item.label}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+              <div className="mt-3">
+                <Button type="button" variant="outline" size="sm" disabled={actionLoading} onClick={() => openAction(key)}>
+                  {item.label}
+                </Button>
               </div>
+            </div>
+          </div>
+        );
+      })}
 
-              <div style={{ marginBottom: '10px' }}>
-                <label style={{ fontSize: '11px', color: COLORS.textFaint, display: 'block', marginBottom: '5px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Reason *
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent>
+          <form onSubmit={handleFormSubmit} className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>{config.label}?</DialogTitle>
+              <DialogDescription>{config.description}</DialogDescription>
+            </DialogHeader>
+
+            {actionError ? <ErrorBanner message={actionError} /> : null}
+
+            <div className="grid gap-1.5">
+              <label htmlFor={reasonId} className="text-sm font-medium text-foreground">
+                Reason
+              </label>
+              <textarea
+                id={reasonId}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Describe why this override is necessary…"
+                rows={3}
+                disabled={actionLoading}
+                className={TEXTAREA_CLASS}
+              />
+            </div>
+
+            {activeAction === 'force-unlock' ? (
+              <div className="grid gap-1.5">
+                <label htmlFor={noteId} className="text-sm font-medium text-foreground">
+                  Admin note (optional)
                 </label>
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Describe why this override is necessary…"
-                  rows={2}
-                  style={{
-                    width: '100%', background: COLORS.bg,
-                    border: `1px solid ${COLORS.borderLight}`,
-                    borderRadius: '6px', color: COLORS.text,
-                    fontSize: '12px', padding: '8px 10px',
-                    resize: 'vertical', boxSizing: 'border-box',
-                    outline: 'none', fontFamily: 'inherit',
-                  }}
+                <Input
+                  id={noteId}
+                  value={adminNote}
+                  onChange={(e) => setAdminNote(e.target.value)}
+                  placeholder="e.g. User called support, locker not responding"
+                  autoComplete="off"
+                  disabled={actionLoading}
                 />
               </div>
+            ) : null}
 
-              {activeAction === 'force-unlock' && (
-                <div style={{ marginBottom: '10px' }}>
-                  <label style={{ fontSize: '11px', color: COLORS.textFaint, display: 'block', marginBottom: '5px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Admin Note (optional)
-                  </label>
-                  <input
-                    value={adminNote}
-                    onChange={(e) => setAdminNote(e.target.value)}
-                    placeholder="e.g. User called support, locker not responding"
-                    style={{
-                      width: '100%', background: COLORS.bg,
-                      border: `1px solid ${COLORS.borderLight}`,
-                      borderRadius: '6px', color: COLORS.text,
-                      fontSize: '12px', padding: '8px 10px',
-                      outline: 'none', boxSizing: 'border-box',
-                    }}
-                  />
-                </div>
-              )}
-
-              {actionError && (
-                <div style={{ fontSize: '12px', color: COLORS.dangerText, marginBottom: '10px' }}>
-                  {actionError}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={closeAction}
-                  style={{
-                    flex: 1, padding: '9px', borderRadius: '6px',
-                    background: 'none', border: `1px solid ${COLORS.border}`,
-                    color: COLORS.textMuted, fontSize: '12px', cursor: 'pointer',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => void handleSubmit()}
-                  disabled={actionLoading || !reason.trim()}
-                  style={{
-                    flex: 2, padding: '9px', borderRadius: '6px',
-                    background: actionLoading ? config.bg : config.bg,
-                    border: `1px solid ${config.border}`,
-                    color: actionLoading || !reason.trim() ? COLORS.textFaint : config.color,
-                    fontSize: '12px', fontWeight: '600',
-                    cursor: actionLoading || !reason.trim() ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {actionLoading ? config.confirmingLabel : config.buttonLabel}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={actionLoading} onClick={() => handleOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!ready || actionLoading}>
+                {actionLoading ? config.confirmingLabel : config.buttonLabel}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }

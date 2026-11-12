@@ -7,11 +7,6 @@ export interface StationPhoto {
   created_at: string;
 }
 
-interface StationRecordWithPhotos {
-  photos?: StationPhoto[];
-  [key: string]: unknown;
-}
-
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) { window.location.href = '/login'; throw new Error('Unauthenticated'); }
   if (!res.ok) {
@@ -22,15 +17,15 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export async function fetchStationPhotos(stationId: string): Promise<StationPhoto[]> {
-  const res = await fetch(`/api/admin/station-records/${stationId}`);
-  const data = await handleResponse<StationRecordWithPhotos>(res);
-  return data.photos ?? [];
+  const res = await fetch(`/api/admin/stations/${stationId}/photos`);
+  const data = await handleResponse<{ success: boolean; data: StationPhoto[] }>(res);
+  return data.data ?? [];
 }
 
 export async function uploadStationPhotoToExisting(stationId: string, file: File): Promise<void> {
   const form = new FormData();
   form.append('photo', file);
-  const res = await fetch(`/api/admin/station-records/${stationId}/photos`, {
+  const res = await fetch(`/api/admin/stations/${stationId}/photos`, {
     method: 'POST',
     body: form,
   });
@@ -38,7 +33,7 @@ export async function uploadStationPhotoToExisting(stationId: string, file: File
 }
 
 export async function deleteStationPhoto(stationId: string, photoId: string): Promise<void> {
-  const res = await fetch(`/api/admin/station-records/${stationId}/photos/${photoId}`, {
+  const res = await fetch(`/api/admin/stations/${stationId}/photos/${photoId}`, {
     method: 'DELETE',
   });
   await handleResponse<unknown>(res);
