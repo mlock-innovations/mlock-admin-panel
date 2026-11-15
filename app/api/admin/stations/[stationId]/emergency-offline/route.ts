@@ -8,7 +8,7 @@ export async function POST(
   const { stationId } = await params;
   const body = await req.json().catch(() => ({}));
   const { data, status, ok } = await adminFetch(
-    `/admin/stations/${stationId}/emergency-offline`,
+    `/admin-panel/stations/${stationId}/emergency-offline`,
     { method: 'POST', body: JSON.stringify(body) }
   );
   if (status === 401) return unauthorized();

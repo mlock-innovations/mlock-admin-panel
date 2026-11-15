@@ -45,13 +45,4 @@ export function useAdmin() {
   return useContext(AdminContext);
 }
 
-export function canAccess(
-  permissions: Record<string, string[]>,
-  resource: string,
-  action: string = 'read'
-): boolean {
-  if ((permissions as Record<string, unknown>)['all'] === true) return true;
-  const perms = permissions[resource];
-  if (!perms) return false;
-  return perms.includes(action) || perms.includes('*');
-}
+export { canAccess } from './page-access';

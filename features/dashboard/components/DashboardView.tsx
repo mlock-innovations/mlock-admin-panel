@@ -1,143 +1,163 @@
 'use client';
 
-import { RefreshCw, MapPin, Lock, CalendarDays, Users, TrendingUp, Wifi, AlertTriangle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import StatCard from '@/components/dashboard/StatCard';
+import { useMemo } from 'react';
+import {
+  CalendarDays,
+  Gauge,
+  IndianRupee,
+  Lock,
+  MapPin,
+  RefreshCw,
+  TrendingUp,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
-import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import ErrorBanner from '@/components/shared/ErrorBanner';
+import StatStrip, { type StatItem } from '@/components/shared/StatStrip';
+import ToneTag from '@/components/shared/ToneTag';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { canAccess, useAdmin } from '@/lib/admin-context';
+import { REFRESH_INTERVAL_DASHBOARD } from '@/utils/constants';
+import { formatDate, formatRupees, formatTimeOnly } from '@/utils/formatters';
 import { useDashboard } from '../hooks/useDashboard';
 import { useLowBalanceAlerts } from '../hooks/useLowBalanceAlerts';
-import { formatRupees, formatNumber, formatDate } from '@/utils/formatters';
-import { COLORS } from '@/utils/constants';
+import { buildDashboardStats, dashboardRows, type DashboardStat, type DashboardStatKey } from '../lib/dashboard-summary';
+import { lowBalanceMode } from '../lib/low-balance-view';
+
+const ICONS: Record<DashboardStatKey, LucideIcon> = {
+  revenueToday: IndianRupee,
+  activeBookings: CalendarDays,
+  occupancy: Gauge,
+  newUsers: UserPlus,
+  stations: MapPin,
+  lockers: Lock,
+  users: Users,
+  revenueMonth: TrendingUp,
+};
+
+function toItems(stats: DashboardStat[]): StatItem[] {
+  return stats.map((stat) => ({ ...stat, icon: ICONS[stat.key] }));
+}
+
+// A row of one, two or three cells gets exactly that many columns; a full row keeps four.
+function columnsFor(count: number): 1 | 2 | 3 | 4 {
+  if (count >= 4) return 4;
+  if (count === 3) return 3;
+  if (count === 2) return 2;
+  return 1;
+}
+
+// Only mounted for admins who may read the wallet, so a role without it never asks (and is never refused every minute).
+function LowBalanceAlerts() {
+  const { users, loading, error } = useLowBalanceAlerts();
+  const mode = lowBalanceMode({ loading, error, count: users.length });
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle className="text-base">Low wallet balance</CardTitle>
+          {(mode === 'list' || mode === 'empty') && (
+            <ToneTag tone={users.length > 0 ? 'warning' : 'neutral'}>{users.length} {users.length === 1 ? 'user' : 'users'}</ToneTag>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        {mode === 'loading' && <Skeleton className="h-12 w-full" />}
+        {mode === 'error' && <ErrorBanner message={`Could not load the low-balance list (${error}).`} />}
+        {mode === 'empty' && (
+          <p className="text-sm text-muted-foreground">No active bookings with a wallet balance under ₹50.</p>
+        )}
+        {mode === 'list' && (
+          <ul className="divide-y divide-border">
+            {users.map((user) => (
+              <li
+                key={user.user_id}
+                className="grid grid-cols-2 items-center gap-3 py-3 sm:grid-cols-[1fr_9rem_6rem_12rem]"
+              >
+                <div>
+                  <div className="text-sm font-medium text-foreground">{user.full_name}</div>
+                  <div className="text-xs text-muted-foreground">{user.phone_number}</div>
+                </div>
+                <div className="font-mono text-xs text-muted-foreground">{user.invoice_number}</div>
+                <div>
+                  <ToneTag tone="warning">{formatRupees(user.balance_paise)}</ToneTag>
+                </div>
+                <div className="text-xs text-muted-foreground">Ends {formatDate(user.scheduled_end)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function NoFigures() {
+  return (
+    <Card>
+      <CardContent className="py-8 text-center">
+        <p className="text-sm font-medium text-foreground">No figures for your role</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your role can open the Dashboard, but it is not set up to see station, locker, booking, revenue or user figures. Ask a Super Admin if you need them.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function DashboardView() {
-  const { stats, loading, error, refresh } = useDashboard();
-  const { users: lowBalanceUsers, loading: alertsLoading } = useLowBalanceAlerts();
+  const { stats, loading, refreshing, error, updatedAt, refresh } = useDashboard();
+  const { admin } = useAdmin();
+  const rows = useMemo(() => (stats ? dashboardRows(buildDashboardStats(stats)) : null), [stats]);
+  const canSeeLowBalance = admin !== null && canAccess(admin.permissions, 'wallet', 'read');
 
-  const occupancyPct = stats && stats.total_lockers > 0
-    ? Math.round((stats.occupied_lockers / stats.total_lockers) * 100)
-    : 0;
+  const seconds = REFRESH_INTERVAL_DASHBOARD / 1000;
+  const description = updatedAt
+    ? `Updated ${formatTimeOnly(updatedAt.toISOString())}. Refreshes every ${seconds} seconds.`
+    : `Refreshes every ${seconds} seconds.`;
 
-  const headerActions = (
-    <button
-      onClick={refresh}
-      style={{
-        display: 'flex', alignItems: 'center', gap: '6px',
-        padding: '6px 12px', borderRadius: '6px',
-        background: '#1e1e1e', border: `1px solid ${COLORS.border}`,
-        color: COLORS.textMuted, fontSize: '13px', cursor: 'pointer',
-      }}
-    >
-      <RefreshCw size={13} /> Refresh
-    </button>
+  const errorMessage = error && stats ? `Could not refresh the numbers (${error}). Showing the last update.` : error;
+
+  const refreshButton = (
+    <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
+      <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
+      Refresh
+    </Button>
   );
 
   return (
-    <div style={{ padding: '32px', maxWidth: '1200px' }}>
-      <PageHeader title="Dashboard" description="Network overview — auto-refreshes every 30 seconds" actions={headerActions} />
-      {error && <ErrorBanner message={error} />}
-      {loading && <LoadingSpinner />}
-      {!loading && stats && (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-            <StatCard title="Total Stations"  value={stats.total_stations}            icon={<MapPin size={16} />}       accent={COLORS.accent} />
-            <StatCard title="Total Lockers"   value={stats.total_lockers}             icon={<Lock size={16} />}         accent={COLORS.accent} sub={`${stats.occupied_lockers} occupied (${occupancyPct}%)`} />
-            <StatCard title="Active Bookings" value={stats.active_bookings}           icon={<CalendarDays size={16} />} accent={COLORS.success} />
-            <StatCard title="Total Users"     value={formatNumber(stats.total_users)} icon={<Users size={16} />}        accent={COLORS.purple} sub={`+${stats.new_users_today} today`} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-            <StatCard title="Revenue Today"      value={formatRupees(stats.revenue_today_paise)}      icon={<TrendingUp size={16} />} accent={COLORS.success} />
-            <StatCard title="Revenue This Month" value={formatRupees(stats.revenue_this_month_paise)} icon={<TrendingUp size={16} />} accent={COLORS.success} />
-            <StatCard title="Locker Occupancy"   value={`${occupancyPct}%`}                           icon={<Lock size={16} />}       accent={COLORS.warning} sub={`${stats.occupied_lockers} of ${stats.total_lockers} in use`} />
-            <StatCard title="Network Status"     value="Online"                                       icon={<Wifi size={16} />}       accent={COLORS.success} sub="All services healthy" />
-          </div>
-
-          {/* Low Balance Alerts Widget */}
-          <Card style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, marginBottom: '24px' }}>
-            <CardHeader>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <AlertTriangle size={15} color={COLORS.warning} />
-                  <CardTitle style={{ fontSize: '15px', fontWeight: '600', color: COLORS.text }}>Low Balance Alerts</CardTitle>
-                </div>
-                <Badge style={{
-                  background: lowBalanceUsers.length > 0 ? '#2a1a00' : '#0a0a0a',
-                  color: lowBalanceUsers.length > 0 ? COLORS.warning : COLORS.textFaint,
-                  border: `1px solid ${lowBalanceUsers.length > 0 ? '#4a3000' : COLORS.border}`,
-                  fontSize: '11px'
-                }}>
-                  {alertsLoading ? '...' : `${lowBalanceUsers.length} user${lowBalanceUsers.length !== 1 ? 's' : ''}`}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {alertsLoading && (
-                <div style={{ color: COLORS.textFaint, fontSize: '13px' }}>Loading alerts...</div>
-              )}
-              {!alertsLoading && lowBalanceUsers.length === 0 && (
-                <div style={{ color: COLORS.textFaint, fontSize: '13px' }}>
-                  No active bookings with wallet balance under ₹50.
-                </div>
-              )}
-              {!alertsLoading && lowBalanceUsers.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 140px 100px 180px',
-                    padding: '6px 12px',
-                    fontSize: '11px',
-                    color: COLORS.textFaint,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                  }}>
-                    <span>User</span>
-                    <span>Booking</span>
-                    <span>Balance</span>
-                    <span>Expires</span>
-                  </div>
-                  {lowBalanceUsers.map((user) => (
-                    <div key={user.user_id} style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1fr 140px 100px 180px',
-                      padding: '10px 12px',
-                      borderRadius: '6px',
-                      background: '#1a1200',
-                      border: '1px solid #2a2000',
-                      alignItems: 'center',
-                    }}>
-                      <div>
-                        <div style={{ fontSize: '13px', color: COLORS.text, fontWeight: '500' }}>{user.full_name}</div>
-                        <div style={{ fontSize: '11px', color: COLORS.textFaint, marginTop: '2px' }}>{user.phone_number}</div>
-                      </div>
-                      <div style={{ fontSize: '12px', color: COLORS.textMuted, fontFamily: 'monospace' }}>{user.invoice_number}</div>
-                      <div style={{ fontSize: '13px', color: COLORS.warning, fontWeight: '600' }}>{formatRupees(user.balance_paise)}</div>
-                      <div style={{ fontSize: '12px', color: COLORS.textMuted }}>{formatDate(user.scheduled_end)}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card style={{ background: COLORS.card, border: `1px solid ${COLORS.border}` }}>
-            <CardHeader>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle style={{ fontSize: '15px', fontWeight: '600', color: COLORS.text }}>Station Health</CardTitle>
-                <Badge style={{ background: '#0a2a0a', color: COLORS.success, border: '1px solid #1a4a1a', fontSize: '11px' }}>
-                  {stats.total_stations} station{stats.total_stations !== 1 ? 's' : ''}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div style={{ color: COLORS.textFaint, fontSize: '13px' }}>
-                Station map and health indicators will appear here once multiple stations are online.
-              </div>
-            </CardContent>
-          </Card>
-        </>
+    <PageContainer>
+      <PageHeader title="Dashboard" description={description} actions={refreshButton} />
+      {errorMessage && (
+        <div className="mb-4">
+          <ErrorBanner message={errorMessage} />
+        </div>
       )}
-    </div>
+      <div className="space-y-4">
+        {rows ? (
+          rows.length > 0 ? (
+            rows.map((row) => (
+              <StatStrip key={row.map((cell) => cell.key).join('-')} items={toItems(row)} columns={columnsFor(row.length)} />
+            ))
+          ) : (
+            <NoFigures />
+          )
+        ) : (
+          loading && (
+            <>
+              <Skeleton className="h-[116px] w-full rounded-2xl" />
+              <Skeleton className="h-[116px] w-full rounded-2xl" />
+            </>
+          )
+        )}
+        {canSeeLowBalance && <LowBalanceAlerts />}
+      </div>
+    </PageContainer>
   );
 }

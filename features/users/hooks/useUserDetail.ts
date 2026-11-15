@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { fetchUserDetail, deactivateUser, reactivateUser } from '../api/users.api';
-import type { UserDetail } from '../types/user.types';
+import { fetchUserDetail, deactivateUser, reactivateUser, resetStoragePin, restoreAccountDeletion } from '../api/users.api';
+import type { UserDetail, ResetStoragePinResult } from '../types/user.types';
 
 export function useUserDetail(userId: string | null) {
   const [detail, setDetail] = useState<UserDetail | null>(null);
@@ -59,5 +59,39 @@ export function useUserDetail(userId: string | null) {
     }
   }, [userId, load]);
 
-  return { detail, loading, error, actionLoading, actionError, suspend, reactivate, clearActionError: () => setActionError('') };
+  // Returns the temporary PIN to the caller only. It is deliberately not kept in this hook's state.
+  const resetPin = useCallback(async (reason: string): Promise<ResetStoragePinResult | null> => {
+    if (!userId) return null;
+    setActionLoading(true);
+    setActionError('');
+    try {
+      const result = await resetStoragePin(userId, reason);
+      await load();
+      setActionLoading(false);
+      return result;
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Action failed');
+      setActionLoading(false);
+      return null;
+    }
+  }, [userId, load]);
+
+  // Cancels a pending account deletion. The detail is reloaded, so the "Deletion pending" date disappears.
+  const restoreDeletion = useCallback(async (reason: string): Promise<boolean> => {
+    if (!userId) return false;
+    setActionLoading(true);
+    setActionError('');
+    try {
+      await restoreAccountDeletion(userId, reason);
+      await load();
+      setActionLoading(false);
+      return true;
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Action failed');
+      setActionLoading(false);
+      return false;
+    }
+  }, [userId, load]);
+
+  return { detail, loading, error, reload: load, actionLoading, actionError, suspend, reactivate, resetPin, restoreDeletion, clearActionError: () => setActionError('') };
 }

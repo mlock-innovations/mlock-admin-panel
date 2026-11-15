@@ -1,4 +1,5 @@
-import type { Notification, BroadcastPayload } from '../types/notification.types';
+import type { Notification, NotificationFilters, NotificationListResponse } from '../types/notification.types';
+import type { NotificationsSummary } from '../lib/notifications-summary';
 import { DEFAULT_PAGE_SIZE } from '@/utils/constants';
 
 async function handleResponse<T>(res: Response): Promise<T> {
@@ -10,17 +11,30 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function fetchNotifications(page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<Notification[]> {
-  const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize) });
+export async function fetchNotificationHistory(
+  filters: NotificationFilters,
+  page: number,
+  pageSize = DEFAULT_PAGE_SIZE,
+): Promise<NotificationListResponse> {
+  const params = new URLSearchParams();
+  if (filters.channel) params.set('channel', filters.channel);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.fromDate) params.set('fromDate', filters.fromDate);
+  if (filters.toDate) params.set('toDate', filters.toDate);
+  if (filters.search) params.set('search', filters.search);
+  params.set('limit', String(pageSize));
+  params.set('offset', String(page * pageSize));
   const res = await fetch(`/api/admin/notifications?${params.toString()}`);
-  return handleResponse<Notification[]>(res);
+  return handleResponse<NotificationListResponse>(res);
+}
+export async function fetchNotificationsSummary(): Promise<NotificationsSummary> {
+  const res = await fetch('/api/admin/notifications/summary', { cache: 'no-store' });
+  const body = await handleResponse<{ data: NotificationsSummary }>(res);
+  return body.data;
 }
 
-export async function sendBroadcast(payload: BroadcastPayload): Promise<{ status: number }> {
-  const res = await fetch('/api/admin/notifications/broadcast', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return { status: res.status };
+export async function fetchNotificationDetail(notificationId: string): Promise<Notification> {
+  const res = await fetch(`/api/admin/notifications/${encodeURIComponent(notificationId)}`, { cache: 'no-store' });
+  const body = await handleResponse<{ data: Notification }>(res);
+  return body.data;
 }

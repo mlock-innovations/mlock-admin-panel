@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -13,7 +14,7 @@ export async function GET(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { stationId } = await params;
-  const res = await fetch(`${ADMIN_API_URL}/admin/stations/${stationId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/stations/${stationId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
@@ -32,7 +33,7 @@ export async function PATCH(
   const { stationId } = await params;
   const body = await req.json() as { status: string };
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/stations/${stationId}/status`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/stations/${stationId}/status`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -46,7 +47,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ stationId: string }> }
 ): Promise<NextResponse> {
   const cookieStore = await cookies();
@@ -54,12 +55,14 @@ export async function DELETE(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { stationId } = await params;
+  const body = (await req.json().catch(() => ({}))) as { reason?: string };
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/stations/${stationId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/stations/${stationId}`, {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: body.reason }),
   });
   const data = await res.json();
   if (!res.ok) return NextResponse.json({ error: data.error?.message ?? data.message }, { status: res.status });
-  return NextResponse.json(data.data);
+  return NextResponse.json(data);
 }

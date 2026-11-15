@@ -1,12 +1,13 @@
+// A figure is null when the signed-in admin may not see it. The backend decides; the screen only hides what is null.
 export interface DashboardStats {
-  total_stations: number;
-  total_lockers: number;
-  occupied_lockers: number;
-  active_bookings: number;
-  revenue_today_paise: number;
-  revenue_this_month_paise: number;
-  new_users_today: number;
-  total_users: number;
+  total_stations: number | null;
+  total_lockers: number | null;
+  occupied_lockers: number | null;
+  active_bookings: number | null;
+  revenue_today_paise: number | null;
+  revenue_this_month_paise: number | null;
+  new_users_today: number | null;
+  total_users: number | null;
 }
 
 export interface LowBalanceUser {

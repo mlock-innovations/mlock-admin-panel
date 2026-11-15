@@ -7,6 +7,7 @@ export interface AuditEntry {
   before_data: Record<string, unknown> | null;
   after_data: Record<string, unknown> | null;
   ip_address: string | null;
+  user_agent?: string | null;
   created_at: string;
   admin_name?: string;
 }
@@ -17,8 +18,11 @@ export interface AuditListResponse {
 }
 
 export const ENTITY_TYPES = [
-  'booking', 'user', 'station', 'locker',
-  'coupon', 'support_ticket', 'hardware_alert',
+  'booking', 'booking_due', 'user', 'station', 'locker',
+  'coupon', 'pricing_rule', 'billing_settings', 'wallet',
+  'support_ticket', 'hardware_alert', 'admin_alert',
+  'admin_user', 'admin_invite', 'role',
+  'app_faq', 'app_settings', 'app_version_policy',
 ] as const;
 
 export const ACTION_COLORS: Record<string, string> = {

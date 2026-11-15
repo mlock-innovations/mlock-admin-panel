@@ -27,6 +27,8 @@ export const BOOKING_STATUSES = [
   'active',
   'completed',
   'cancelled',
+  'expired',
+  'disputed',
 ] as const;
 
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -45,6 +47,8 @@ export const BOOKING_STATUS_VISUAL: Record<string, 'active' | 'completed' | 'can
   completed: 'completed',
   cancelled: 'cancelled',
   pending:   'pending',
+  expired:   'inactive',
+  disputed:  'pending',
 };
 
 // ── Station Status ────────────────────────────────────────────────────────────
@@ -73,10 +77,10 @@ export type LockerStatus = (typeof LOCKER_STATUSES)[number];
 
 export const PAYMENT_STATUSES = [
   'created',
+  'authorized',
   'captured',
   'failed',
   'refunded',
-  'partially_refunded',
 ] as const;
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
@@ -128,21 +132,47 @@ export const REFRESH_INTERVAL_EMERGENCY = 10_000;   // 10 seconds
 // Design tokens for the dark admin panel theme.
 // Use these instead of hardcoding hex values in components.
 
+// Colours come from styles/theme.css (the single theme file).
+// Each value is a CSS variable, so light/dark switching and palette changes
+// happen in that one file. Do not put hex colours here.
 export const COLORS = {
-  bg:          '#0a0a0a',
-  card:        '#161616',
-  cardHover:   '#1a1a1a',
-  border:      '#222',
-  borderLight: '#2a2a2a',
-  text:        '#ffffff',
-  textMuted:   '#888888',
-  textFaint:   '#555555',
-  accent:      '#0071e3',
-  success:     '#30d158',
-  warning:     '#ff9f0a',
-  danger:      '#ff453a',
-  dangerBg:    '#2a0a0a',
-  dangerBorder:'#5a1a1a',
-  dangerText:  '#ff6b6b',
-  purple:      '#bf5af2',
+  bg: 'var(--c-bg)',
+  bgSunken: 'var(--c-bg-sunken)',
+  surface: 'var(--c-surface)',
+  card: 'var(--c-card)',
+  cardHover: 'var(--c-hover)',
+  divider: 'var(--c-divider)',
+  borderFaint: 'var(--c-border-faint)',
+  border: 'var(--c-border)',
+  borderLight: 'var(--c-border-light)',
+  borderStrong: 'var(--c-border-strong)',
+  text: 'var(--c-text)',
+  textSoft: 'var(--c-text-soft)',
+  textDim: 'var(--c-text-dim)',
+  textMuted: 'var(--c-text-muted)',
+  textSubtle: 'var(--c-text-subtle)',
+  textFaint: 'var(--c-text-faint)',
+  textGhost: 'var(--c-text-ghost)',
+  textDisabled: 'var(--c-text-disabled)',
+  accent: 'var(--c-accent)',
+  onAccent: 'var(--c-on-accent)',
+  success: 'var(--c-success)',
+  warning: 'var(--c-warning)',
+  danger: 'var(--c-danger)',
+  dangerText: 'var(--c-danger-text)',
+  purple: 'var(--c-purple)',
+  dangerBg: 'var(--c-danger-bg)',
+  dangerBorder: 'var(--c-danger-border)',
+  successBg: 'var(--c-success-bg)',
+  successBorder: 'var(--c-success-border)',
+  infoBg: 'var(--c-info-bg)',
+  infoBorder: 'var(--c-info-border)',
+  warningBg: 'var(--c-warning-bg)',
+  warningBorder: 'var(--c-warning-border)',
+  viz1: 'var(--c-viz-1)',
+  viz2: 'var(--c-viz-2)',
+  viz3: 'var(--c-viz-3)',
+  viz4: 'var(--c-viz-4)',
+  viz5: 'var(--c-viz-5)',
+  viz6: 'var(--c-viz-6)',
 } as const;

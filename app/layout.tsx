@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { AdminProvider } from '@/lib/admin-context';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -18,8 +19,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className} style={{ margin: 0, background: '#0a0a0a', color: '#ffffff' }}>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className={inter.className} style={{ margin: 0, background: 'var(--c-bg)', color: 'var(--c-text)' }}>
         <AdminProvider>
           <TooltipProvider>
             {children}

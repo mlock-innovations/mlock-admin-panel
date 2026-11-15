@@ -8,7 +8,7 @@ export async function POST(
   const { bookingId } = await params;
   const body = await req.json().catch(() => ({}));
   const { data, status, ok } = await adminFetch(
-    `/admin/bookings/${bookingId}/force-complete`,
+    `/admin-panel/bookings/${bookingId}/force-complete`,
     { method: 'POST', body: JSON.stringify(body) }
   );
   if (status === 401) return unauthorized();

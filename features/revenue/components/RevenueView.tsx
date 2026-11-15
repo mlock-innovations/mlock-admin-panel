@@ -1,48 +1,126 @@
 'use client';
 
-import { useRevenue } from '../hooks/useRevenue';
-import PageHeader from '@/components/layout/PageHeader';
-import RevenueChartsComponent from '@/components/revenue/RevenueCharts';
-import { PRESET_RANGES, INTERVALS } from '../types/revenue.types';
-import { COLORS } from '@/utils/constants';
+import { useMemo, useState } from 'react';
+import PageContainer from '@/components/layout/PageContainer';
+import ErrorBanner from '@/components/shared/ErrorBanner';
+import SegmentedControl from '@/components/shared/SegmentedControl';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useStations } from '@/features/stations/hooks/useStations';
+import { exportHref } from '../api/report.api';
+import { useBreakdowns } from '../hooks/useBreakdowns';
+import { useGrid } from '../hooks/useGrid';
+import { useMonthly } from '../hooks/useMonthly';
+import { useRevenueReport } from '../hooks/useRevenueReport';
+import { TAB_OPTIONS, WHEN_DIMENSIONS, exportDimension, type RevenueTab } from '../lib/report-tabs';
+import Glossary from './Glossary';
+import OverviewTab from './OverviewTab';
+import ReportFilterBar from './ReportFilterBar';
+import WhenTab from './WhenTab';
 
+// The Revenue page: a section switch, then one filter row that controls everything below it.
 export function RevenueView() {
-  const { data, loading, error, filters, activePreset, applyPreset, setIntervalVal, setFromDate, setToDate } = useRevenue();
+  const [tab, setTab] = useState<RevenueTab>('overview');
+  const { filters, problem, summary, loading, refreshing, error, applyPreset, update, retry } = useRevenueReport();
+  const when = useBreakdowns(filters, problem, WHEN_DIMENSIONS, tab === 'when');
+  const monthly = useMonthly(filters, problem, tab === 'when');
+  const grid = useGrid(filters, problem, tab === 'when');
+  const { stations } = useStations();
+  const stationOptions = useMemo(
+    () => stations.map((station) => ({ id: station.id, name: station.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    [stations],
+  );
+  const whenError = when.error || monthly.error || grid.error;
 
   return (
-    <div style={{ padding: '32px', maxWidth: '1400px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-        <PageHeader title="Revenue" description="Financial performance and booking analytics" />
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {PRESET_RANGES.map((p) => (
-            <button key={p.days} onClick={() => applyPreset(p.days)} style={{
-              padding: '6px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: '500',
-              background: activePreset === p.days ? COLORS.accent : COLORS.card,
-              border: `1px solid ${activePreset === p.days ? COLORS.accent : COLORS.borderLight}`,
-              color: activePreset === p.days ? COLORS.text : COLORS.textMuted, cursor: 'pointer',
-            }}>{p.label}</button>
-          ))}
-          <div style={{ width: '1px', height: '20px', background: COLORS.borderLight }} />
-          <input type="date" value={filters.fromDate} onChange={(e) => setFromDate(e.target.value)}
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.borderLight}`, borderRadius: '6px', color: filters.fromDate ? COLORS.text : COLORS.textFaint, fontSize: '12px', padding: '6px 8px', outline: 'none', colorScheme: 'dark' }} />
-          <span style={{ color: '#333', fontSize: '12px' }}>→</span>
-          <input type="date" value={filters.toDate} onChange={(e) => setToDate(e.target.value)}
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.borderLight}`, borderRadius: '6px', color: filters.toDate ? COLORS.text : COLORS.textFaint, fontSize: '12px', padding: '6px 8px', outline: 'none', colorScheme: 'dark' }} />
-          <div style={{ width: '1px', height: '20px', background: COLORS.borderLight }} />
-          <select value={filters.interval} onChange={(e) => setIntervalVal(e.target.value)}
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.borderLight}`, borderRadius: '6px', color: '#aaa', fontSize: '12px', padding: '6px 8px', outline: 'none', cursor: 'pointer' }}>
-            {INTERVALS.map((iv) => <option key={iv.value} value={iv.value}>{iv.label}</option>)}
-          </select>
-        </div>
+    <PageContainer>
+      <h1 className="sr-only">Revenue</h1>
+
+      <div className="space-y-5">
+        <SegmentedControl value={tab} onChange={setTab} options={TAB_OPTIONS} ariaLabel="Revenue section" />
+
+        <ReportFilterBar
+          filters={filters}
+          stations={stationOptions}
+          problem={problem}
+          exportHref={problem ? null : exportHref(filters, exportDimension(tab))}
+          onPreset={applyPreset}
+          onChange={update}
+        />
+
+        {tab === 'overview' ? (
+          <>
+            {error ? (
+              <div className="space-y-2">
+                <ErrorBanner message={error} />
+                <Button type="button" variant="outline" size="sm" onClick={() => void retry()}>
+                  Try again
+                </Button>
+              </div>
+            ) : null}
+
+            {loading && !summary ? (
+              <div className="space-y-4">
+                <Skeleton className="h-40 w-full rounded-2xl" />
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {[0, 1, 2, 3, 4, 5].map((tile) => (
+                    <Skeleton key={tile} className="h-32 rounded-2xl" />
+                  ))}
+                </div>
+                <Skeleton className="h-96 w-full rounded-2xl" />
+              </div>
+            ) : summary ? (
+              <div className={refreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={refreshing}>
+                <OverviewTab summary={summary} />
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {whenError ? (
+              <div className="space-y-2">
+                <ErrorBanner message={whenError} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void when.retry();
+                    void monthly.retry();
+                    void grid.retry();
+                  }}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : null}
+
+            {when.data ? (
+              <div className={when.refreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={when.refreshing}>
+                <WhenTab
+                  hourRows={when.data.get('hour') ?? []}
+                  weekdayRows={when.data.get('weekday') ?? []}
+                  gridRows={when.data.get('weekday_hour') ?? []}
+                  monthRows={monthly.rows}
+                  dayHourRows={grid.rows}
+                  from={filters.from}
+                  to={filters.to}
+                  hourFrom={filters.hourFrom}
+                  hourTo={filters.hourTo}
+                />
+              </div>
+            ) : when.loading && !problem ? (
+              <div className="space-y-4">
+                <Skeleton className="h-32 w-full rounded-2xl" />
+                <Skeleton className="h-96 w-full rounded-2xl" />
+                <Skeleton className="h-72 w-full rounded-2xl" />
+              </div>
+            ) : null}
+          </>
+        )}
+
+        <Glossary />
       </div>
-
-      {error && <div style={{ background: COLORS.dangerBg, border: `1px solid ${COLORS.dangerBorder}`, color: COLORS.dangerText, borderRadius: '8px', padding: '12px 16px', fontSize: '13px', marginBottom: '20px' }}>{error}</div>}
-
-      {loading ? (
-        <div style={{ padding: '80px', textAlign: 'center', color: '#444', fontSize: '13px' }}>Loading revenue data…</div>
-      ) : data?.buckets && data?.summary ? (
-        <RevenueChartsComponent buckets={data.buckets} summary={data.summary} />
-      ) : null}
-    </div>
+    </PageContainer>
   );
 }

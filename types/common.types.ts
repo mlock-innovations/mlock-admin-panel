@@ -45,3 +45,29 @@ export type AdminRole =
 export type ActiveInactiveStatus = 'active' | 'inactive';
 
 export type VisualStatus = 'active' | 'completed' | 'cancelled' | 'pending' | 'inactive';
+
+// A single step in the booking/payment/wallet/refund lifecycle trace log,
+// as returned by the backend's lifecycle_trace_log table. Rendered by
+// LifecycleTracePanel as a collapsible list on the booking, payment, and
+// wallet detail views.
+export interface BookingTimeBucket {
+  day_of_week: number;  // 0 = Sunday .. 6 = Saturday, Asia/Kolkata local time
+  hour_of_day: number;  // 0-23, Asia/Kolkata local time
+  booking_count: number;
+}
+
+export interface LifecycleTraceEntry {
+  time: string;
+  category: 'booking' | 'payment' | 'wallet' | 'refund';
+  event_type: string;
+  level: 'info' | 'warn' | 'error';
+  booking_id?: string | null;
+  payment_id?: string | null;
+  refund_id?: string | null;
+  user_id?: string | null;
+  locker_id?: string | null;
+  station_id?: string | null;
+  message: string | null;
+  details: Record<string, unknown> | null;
+  error_message: string | null;
+}

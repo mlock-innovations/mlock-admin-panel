@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -13,7 +14,7 @@ export async function GET(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { lockerId } = await params;
-  const res = await fetch(`${ADMIN_API_URL}/admin/lockers/${lockerId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/lockers/${lockerId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
@@ -32,7 +33,7 @@ export async function PATCH(
   const { lockerId } = await params;
   const body = await req.json() as { status: string };
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/lockers/${lockerId}/status`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/lockers/${lockerId}`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -55,7 +56,7 @@ export async function DELETE(
 
   const { lockerId } = await params;
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/lockers/${lockerId}`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/lockers/${lockerId}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });

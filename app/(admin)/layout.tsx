@@ -1,4 +1,7 @@
-import AdminSidebar from '@/components/AdminSidebar';
+import Sidebar from '@/components/layout/Sidebar';
+import { ShellStatusProvider } from '@/components/layout/ShellStatus';
+import TopBar from '@/components/layout/TopBar';
+import PageAccessGate from '@/components/PageAccessGate';
 
 export default function AdminLayout({
   children,
@@ -6,15 +9,20 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <AdminSidebar />
-      <main style={{
-        flex: 1,
-        overflowY: 'auto',
-        background: '#0a0a0a',
-      }}>
-        {children}
-      </main>
-    </div>
+    <ShellStatusProvider>
+      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+        <Sidebar />
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+          <TopBar />
+          <main style={{
+            flex: 1,
+            overflowY: 'auto',
+            background: 'var(--c-bg)',
+          }}>
+            <PageAccessGate>{children}</PageAccessGate>
+          </main>
+        </div>
+      </div>
+    </ShellStatusProvider>
   );
 }

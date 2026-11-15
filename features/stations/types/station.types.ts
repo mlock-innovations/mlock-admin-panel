@@ -1,3 +1,5 @@
+import type { OperatingHours, AmenityType } from './station-record.types';
+
 export interface Station {
   id: string;
   name: string;
@@ -7,7 +9,7 @@ export interface Station {
   address_line1: string;
   address_line2: string | null;
   pincode: string;
-  area: string;
+  area: string | null;
   landmark: string | null;
   contact_phone: string | null;
   wifi_ssid: string | null;
@@ -20,17 +22,25 @@ export interface Station {
   maintenance_lockers: number;
   last_heartbeat_at: string | null;
   created_at: string;
+  /** True for the demo stations used for app store review. The server sets it. */
+  is_demo?: boolean | null;
+  /** Set only for soft-deleted stations (the Deleted view). Live stations leave it out or null. */
+  deleted_at?: string | null;
+  latitude?: number;
+  longitude?: number;
+  operating_hours?: OperatingHours;
+  amenities?: AmenityType[];
 }
 
 export interface StationLocker {
   id: string;
   locker_number: string;
-  physical_position: string | null;
+  row_position: number | null;
+  column_position: number | null;
   status: string;
   door_status: string | null;
   esp32_unit_id: string | null;
   last_ping_at: string | null;
-  size_name: string | null;
   size: string | null;
   width_cm: number | null;
   height_cm: number | null;

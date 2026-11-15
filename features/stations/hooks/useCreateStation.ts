@@ -1,6 +1,8 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
-import { createStationRecord, uploadStationPhoto, fetchAmenityTypes } from '../api/station-records.api';
+import { useState, useCallback } from 'react';
+import { createStation as createStationApi } from '../api/stations.api';
+import { uploadStationPhotoToExisting } from '../api/station-photos.api';
+import { useAmenityTypes } from './useAmenityTypes';
 import type { CreateStationPayload, CreatedStationRecord, AmenityType } from '../types/station-record.types';
 
 interface UseCreateStationResult {
@@ -17,27 +19,18 @@ interface UseCreateStationResult {
 }
 
 export function useCreateStation(): UseCreateStationResult {
-  const [amenityTypes, setAmenityTypes] = useState<AmenityType[]>([]);
-  const [amenityTypesLoading, setAmenityTypesLoading] = useState(false);
+  const { amenityTypes, loading: amenityTypesLoading } = useAmenityTypes();
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createdStation, setCreatedStation] = useState<CreatedStationRecord | null>(null);
   const [photoUploadLoading, setPhotoUploadLoading] = useState(false);
   const [photoUploadError, setPhotoUploadError] = useState('');
 
-  useEffect(() => {
-    setAmenityTypesLoading(true);
-    fetchAmenityTypes()
-      .then(setAmenityTypes)
-      .catch(() => setAmenityTypes([]))
-      .finally(() => setAmenityTypesLoading(false));
-  }, []);
-
   const createStation = useCallback(async (payload: CreateStationPayload): Promise<CreatedStationRecord | null> => {
     setCreateLoading(true);
     setCreateError('');
     try {
-      const station = await createStationRecord(payload);
+      const station = await createStationApi(payload);
       setCreatedStation(station);
       setCreateLoading(false);
       return station;
@@ -52,7 +45,7 @@ export function useCreateStation(): UseCreateStationResult {
     setPhotoUploadLoading(true);
     setPhotoUploadError('');
     try {
-      await uploadStationPhoto(stationId, file);
+      await uploadStationPhotoToExisting(stationId, file);
       setPhotoUploadLoading(false);
       return true;
     } catch (err) {

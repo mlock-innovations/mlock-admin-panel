@@ -43,7 +43,7 @@ export function CamerasView() {
 
       <div style={{ marginTop: '24px', padding: '16px', borderRadius: '8px', background: '#0a1a2a', border: `1px solid #0a2a4a`, fontSize: '13px', color: COLORS.textFaint, lineHeight: '1.6' }}>
         <div style={{ color: COLORS.accent, fontWeight: '500', marginBottom: '6px' }}>Implementation note</div>
-        Camera feeds will stream via HLS.js once the Raspberry Pi edge agent is deployed. Each station's edge agent exposes HLS stream URLs that this page fetches and plays using the HLS.js library already installed in this project.
+        Camera feeds will stream via HLS.js once the Raspberry Pi edge agent is deployed. Each station&apos;s edge agent exposes HLS stream URLs that this page fetches and plays using the HLS.js library already installed in this project.
       </div>
     </div>
   );

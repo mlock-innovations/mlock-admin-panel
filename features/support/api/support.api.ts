@@ -1,5 +1,6 @@
-import type { TicketListResponse, SupportFilters, UpdateTicketPayload } from '../types/support.types';
 import { DEFAULT_PAGE_SIZE } from '@/utils/constants';
+import { buildTicketQuery, type SupportFilters } from '../lib/support-query';
+import type { Ticket, TicketListResponse, TicketSummary, UpdateTicketPayload } from '../types/support.types';
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) { window.location.href = '/login'; throw new Error('Unauthenticated'); }
@@ -11,15 +12,22 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export async function fetchTickets(filters: SupportFilters, page: number, pageSize = DEFAULT_PAGE_SIZE): Promise<TicketListResponse> {
-  const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize) });
-  if (filters.status) params.set('status', filters.status);
-  if (filters.priority) params.set('priority', filters.priority);
-  const res = await fetch(`/api/admin/support?${params.toString()}`);
+  const res = await fetch(`/api/admin/support?${buildTicketQuery(filters, page, pageSize).toString()}`);
   return handleResponse<TicketListResponse>(res);
 }
 
+export async function fetchSummary(): Promise<TicketSummary> {
+  const res = await fetch('/api/admin/support/summary');
+  return handleResponse<TicketSummary>(res);
+}
+
+export async function fetchTicket(ticketId: string): Promise<Ticket> {
+  const res = await fetch(`/api/admin/support/${encodeURIComponent(ticketId)}`);
+  return handleResponse<Ticket>(res);
+}
+
 export async function updateTicket(ticketId: string, payload: UpdateTicketPayload): Promise<void> {
-  const res = await fetch(`/api/admin/support/${ticketId}`, {
+  const res = await fetch(`/api/admin/support/${encodeURIComponent(ticketId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

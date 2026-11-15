@@ -1,0 +1,111 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   MLock admin panel — THE theme file.
+   This is the ONLY file that contains real colour values.
+   To change the look of the whole panel, edit the values below.
+   - :root   = light theme
+   - .dark   = dark theme (values are identical to the original panel colours)
+   Every page refers to these slots by name, never by hex value.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --c-bg: #f4f5f7;
+  --c-bg-sunken: #eceef2;
+  --c-surface: #fafbfc;
+  --c-card: #ffffff;
+  --c-hover: #f0f2f5;
+
+  /* Lines */
+  --c-divider: #eceef1;
+  --c-border-faint: #e8ebef;
+  --c-border: #e3e6ea;
+  --c-border-light: #d8dce2;
+  --c-border-strong: #c9ced6;
+
+  /* Text, strongest to weakest */
+  --c-text: #0f1419;
+  --c-text-soft: #2b3440;
+  --c-text-dim: #4a5565;
+  --c-text-muted: #5f6b7a;
+  --c-text-subtle: #6b7685;
+  --c-text-faint: #7a8594;
+  --c-text-ghost: #98a2b0;
+  --c-text-disabled: #aab3bf;
+
+  /* Brand and status */
+  --c-accent: #0071e3;
+  --c-on-accent: #ffffff;
+  --c-success: #1a8f3c;
+  --c-warning: #b86e00;
+  --c-danger: #d92d20;
+  --c-danger-text: #c0302a;
+  --c-purple: #8e3ac4;
+
+  /* Tinted status backgrounds and borders (badges, alerts) */
+  --c-danger-bg: #fdecea;
+  --c-danger-border: #f5b8b3;
+  --c-success-bg: #e6f6ea;
+  --c-success-border: #a9dcb6;
+  --c-info-bg: #e8f1fc;
+  --c-info-border: #b3d3f5;
+  --c-warning-bg: #fdf3e0;
+  --c-warning-border: #f0cf91;
+  /* Chart colours: six categorical slots in a fixed order, checked for colour-blind separation. They are not status colours. */
+  --c-viz-1: #2a78d6;
+  --c-viz-2: #eb6834;
+  --c-viz-3: #1baf7a;
+  --c-viz-4: #eda100;
+  --c-viz-5: #e87ba4;
+  --c-viz-6: #6250d6;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --c-bg: #0a0a0a;
+  --c-bg-sunken: #0d0d0d;
+  --c-surface: #111111;
+  --c-card: #161616;
+  --c-hover: #1a1a1a;
+
+  --c-divider: #1a1a1a;
+  --c-border-faint: #1e1e1e;
+  --c-border: #222222;
+  --c-border-light: #2a2a2a;
+  --c-border-strong: #333333;
+
+  --c-text: #ffffff;
+  --c-text-soft: #cccccc;
+  --c-text-dim: #aaaaaa;
+  --c-text-muted: #888888;
+  --c-text-subtle: #666666;
+  --c-text-faint: #555555;
+  --c-text-ghost: #444444;
+  --c-text-disabled: #333333;
+
+  --c-accent: #0071e3;
+  --c-on-accent: #ffffff;
+  --c-success: #30d158;
+  --c-warning: #ff9f0a;
+  --c-danger: #ff453a;
+  --c-danger-text: #ff6b6b;
+  --c-purple: #bf5af2;
+
+  --c-danger-bg: #2a0a0a;
+  --c-danger-border: #5a1a1a;
+  --c-success-bg: #0a2a0a;
+  --c-success-border: #1a4a1a;
+  --c-info-bg: #0a1a2a;
+  --c-info-border: #0a2a4a;
+  --c-warning-bg: #2a1a0a;
+  --c-warning-border: #4a2a0a;
+  /* Chart colours: six categorical slots in a fixed order, checked for colour-blind separation. They are not status colours. */
+  --c-viz-1: #3987e5;
+  --c-viz-2: #d95926;
+  --c-viz-3: #199e70;
+  --c-viz-4: #c98500;
+  --c-viz-5: #d55181;
+  --c-viz-6: #9085e9;
+}

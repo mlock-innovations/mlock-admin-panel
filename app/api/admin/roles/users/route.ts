@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -9,7 +10,7 @@ export async function GET(): Promise<NextResponse> {
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/roles/users`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/roles/users`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();

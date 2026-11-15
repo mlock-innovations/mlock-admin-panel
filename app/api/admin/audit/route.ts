@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -10,8 +11,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const search = req.nextUrl.searchParams.toString();
-  const url = `${ADMIN_API_URL}/admin/audit/${search ? `?${search}` : ''}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const url = `${ADMIN_API_URL}/admin-panel/audit-log/${search ? `?${search}` : ''}`;
+  const res = await backendFetch(url, { headers: { Authorization: `Bearer ${token}` } });
   const data = await res.json();
   if (!res.ok) return NextResponse.json({ error: data.message }, { status: res.status });
   return NextResponse.json({ data: data.data, total: data.total });

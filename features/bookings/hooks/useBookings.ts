@@ -8,6 +8,10 @@ import { useFilters } from '@/hooks/useFilters';
 import { usePagination } from '@/hooks/usePagination';
 import type { Booking, BookingFilters } from '../types/booking.types';
 
+// Rows per page. Small enough that the whole list fits on screen with the pagination bar
+// in view, the same as the Stations list.
+const BOOKINGS_PAGE_SIZE = 8;
+
 const INITIAL_FILTERS: BookingFilters = {
   status: '',
   fromDate: '',
@@ -27,6 +31,7 @@ interface UseBookingsResult {
   // Pagination
   pagination: ReturnType<typeof usePagination>;
   // Actions
+  applyFilters: (updates: Partial<BookingFilters>) => void;
   refresh: () => void;
 }
 
@@ -37,7 +42,7 @@ export function useBookings(): UseBookingsResult {
   const [error, setError] = useState('');
 
   const filters = useFilters<BookingFilters>(INITIAL_FILTERS);
-  const pagination = usePagination({ total });
+  const pagination = usePagination({ total, pageSize: BOOKINGS_PAGE_SIZE });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,6 +77,14 @@ export function useBookings(): UseBookingsResult {
   // Patch the apply function to also reset pagination
   filters.apply = applyAndReset;
 
+  // Apply one or more filters straight away (chips, dates, debounced search) and go back to page 1.
+  const applyNow = filters.applyNow;
+  const resetPage = pagination.reset;
+  const applyFilters = useCallback((updates: Partial<BookingFilters>) => {
+    resetPage();
+    applyNow(updates);
+  }, [resetPage, applyNow]);
+
   return {
     bookings,
     total,
@@ -79,6 +92,7 @@ export function useBookings(): UseBookingsResult {
     error,
     filters,
     pagination,
+    applyFilters,
     refresh: load,
   };
 }

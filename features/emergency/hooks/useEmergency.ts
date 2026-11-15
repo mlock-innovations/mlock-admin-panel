@@ -16,18 +16,17 @@ export function useEmergency() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
-  const pauseRefreshRef = useRef(false);
+  const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const initialLoadDone = useRef(false);
 
-  const load = useCallback(async (isBackground = false) => {
-    // Skip background refresh if user is typing
-    if (isBackground && pauseRefreshRef.current) return;
+  const load = useCallback(async () => {
     // Only show the spinner on the very first load
     if (!initialLoadDone.current) setLoading(true);
-    setError('');
     try {
       const data = await fetchEmergencyStatus();
       setStations(data);
+      setLoadedAt(new Date().toISOString());
+      setError('');
       initialLoadDone.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load emergency status');
@@ -37,22 +36,26 @@ export function useEmergency() {
   }, []);
 
   useEffect(() => {
-    void load(false);
-    const interval = setInterval(() => void load(true), REFRESH_INTERVAL_EMERGENCY);
+    void load();
+    const interval = setInterval(() => void load(), REFRESH_INTERVAL_EMERGENCY);
     return () => clearInterval(interval);
   }, [load]);
+
+  const dismissMessages = useCallback(() => {
+    setActionError('');
+    setActionSuccess('');
+  }, []);
 
   const goOffline = useCallback(async (stationId: string, reason: string): Promise<boolean> => {
     setActionLoading(stationId);
     setActionError('');
     setActionSuccess('');
-    pauseRefreshRef.current = false;
     try {
       const result = await triggerEmergencyOffline(stationId, reason);
       setActionSuccess(
-        `${result.station_name} is now offline. ${result.lockers_set_to_maintenance} lockers set to maintenance.`
+        `${result.station_name} is now offline. ${result.lockers_set_to_maintenance} locker${result.lockers_set_to_maintenance !== 1 ? 's' : ''} set to maintenance.`
       );
-      await load(false);
+      await load();
       setActionLoading(null);
       return true;
     } catch (err) {
@@ -66,13 +69,12 @@ export function useEmergency() {
     setActionLoading(stationId);
     setActionError('');
     setActionSuccess('');
-    pauseRefreshRef.current = false;
     try {
       const result = await triggerEmergencyRestore(stationId);
       setActionSuccess(
-        `Station restored to ${result.restored_to_status}. ${result.lockers_restored} lockers restored.`
+        `Station restored to ${result.restored_to_status}. ${result.lockers_restored} locker${result.lockers_restored !== 1 ? 's' : ''} restored.`
       );
-      await load(false);
+      await load();
       setActionLoading(null);
       return true;
     } catch (err) {
@@ -82,8 +84,6 @@ export function useEmergency() {
     }
   }, [load]);
 
-  const hasActiveEmergency = stations.some((s) => s.is_emergency);
-
   return {
     stations,
     loading,
@@ -91,11 +91,10 @@ export function useEmergency() {
     actionLoading,
     actionError,
     actionSuccess,
-    hasActiveEmergency,
+    loadedAt,
+    dismissMessages,
     goOffline,
     restore,
-    refresh: () => void load(false),
-    pauseRefresh: () => { pauseRefreshRef.current = true; },
-    resumeRefresh: () => { pauseRefreshRef.current = false; },
+    refresh: () => void load(),
   };
 }

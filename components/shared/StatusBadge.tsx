@@ -1,21 +1,35 @@
-type StatusVariant =
+import { COLORS } from '@/utils/constants';
+
+export type StatusVariant =
   | 'active' | 'inactive' | 'pending' | 'completed'
   | 'cancelled' | 'healthy' | 'warning' | 'critical'
   | 'open' | 'resolved' | 'online' | 'offline';
 
-const VARIANT_STYLES: Record<StatusVariant, { background: string; color: string; border: string }> = {
-  active:    { background: '#0a2a0a', color: '#30d158', border: '#1a4a1a' },
-  healthy:   { background: '#0a2a0a', color: '#30d158', border: '#1a4a1a' },
-  online:    { background: '#0a2a0a', color: '#30d158', border: '#1a4a1a' },
-  open:      { background: '#0a2a0a', color: '#30d158', border: '#1a4a1a' },
-  completed: { background: '#0a1a2a', color: '#0071e3', border: '#0a2a4a' },
-  pending:   { background: '#2a1a0a', color: '#ff9f0a', border: '#4a2a0a' },
-  warning:   { background: '#2a1a0a', color: '#ff9f0a', border: '#4a2a0a' },
-  inactive:  { background: '#1a1a1a', color: '#888',    border: '#333'    },
-  offline:   { background: '#1a1a1a', color: '#888',    border: '#333'    },
-  cancelled: { background: '#2a0a0a', color: '#ff6b6b', border: '#5a1a1a' },
-  critical:  { background: '#2a0a0a', color: '#ff6b6b', border: '#5a1a1a' },
-  resolved:  { background: '#0a1a2a', color: '#0071e3', border: '#0a2a4a' },
+interface VariantStyle {
+  background: string;
+  color: string;
+  border: string;
+}
+
+const SUCCESS: VariantStyle = { background: COLORS.successBg, color: COLORS.success, border: COLORS.successBorder };
+const INFO: VariantStyle = { background: COLORS.infoBg, color: COLORS.accent, border: COLORS.infoBorder };
+const WARNING: VariantStyle = { background: COLORS.warningBg, color: COLORS.warning, border: COLORS.warningBorder };
+const NEUTRAL: VariantStyle = { background: COLORS.cardHover, color: COLORS.textMuted, border: COLORS.borderStrong };
+const DANGER: VariantStyle = { background: COLORS.dangerBg, color: COLORS.dangerText, border: COLORS.dangerBorder };
+
+const VARIANT_STYLES: Record<StatusVariant, VariantStyle> = {
+  active: SUCCESS,
+  healthy: SUCCESS,
+  online: SUCCESS,
+  open: SUCCESS,
+  completed: INFO,
+  resolved: INFO,
+  pending: WARNING,
+  warning: WARNING,
+  inactive: NEUTRAL,
+  offline: NEUTRAL,
+  cancelled: DANGER,
+  critical: DANGER,
 };
 
 interface StatusBadgeProps {
