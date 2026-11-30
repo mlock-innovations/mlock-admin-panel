@@ -6,7 +6,10 @@ import { useFilters } from '@/hooks/useFilters';
 import { usePagination } from '@/hooks/usePagination';
 import type { Payment, PaymentFilters } from '../types/payment.types';
 
-const INITIAL_FILTERS: PaymentFilters = { status: '', fromDate: '', toDate: '' };
+// Rows per page. Small enough that the whole list fits on screen with the pagination bar in view, the same as Bookings.
+const PAYMENTS_PAGE_SIZE = 8;
+
+const INITIAL_FILTERS: PaymentFilters = { status: '', fromDate: '', toDate: '', search: '' };
 
 export function usePayments() {
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -15,7 +18,7 @@ export function usePayments() {
   const [error, setError] = useState('');
 
   const filters = useFilters<PaymentFilters>(INITIAL_FILTERS);
-  const pagination = usePagination({ total });
+  const pagination = usePagination({ total, pageSize: PAYMENTS_PAGE_SIZE });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,5 +39,13 @@ export function usePayments() {
   const originalApply = filters.apply;
   filters.apply = useCallback(() => { pagination.reset(); originalApply(); }, [pagination, originalApply]);
 
-  return { payments, total, loading, error, filters, pagination, refresh: load };
+  // Apply one or more filters straight away (chips, dates, debounced search) and go back to page 1.
+  const applyNow = filters.applyNow;
+  const resetPage = pagination.reset;
+  const applyFilters = useCallback((updates: Partial<PaymentFilters>) => {
+    resetPage();
+    applyNow(updates);
+  }, [resetPage, applyNow]);
+
+  return { payments, total, loading, error, filters, pagination, applyFilters, refresh: load };
 }

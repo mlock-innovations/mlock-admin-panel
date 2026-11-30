@@ -1,0 +1,303 @@
+.mlock-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 256px;
+  height: 100vh;
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border-faint);
+}
+
+.mlock-sidebar--loading {
+  align-items: center;
+  justify-content: center;
+}
+
+.mlock-sidebar__top {
+  padding: 18px 14px 8px;
+}
+
+.mlock-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px 16px;
+}
+
+.mlock-sidebar__logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 25%, transparent), 0 1px 2px color-mix(in srgb, var(--c-accent) 40%, transparent);
+}
+
+.mlock-sidebar__brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text);
+  letter-spacing: -0.2px;
+}
+
+.mlock-sidebar__brand-sub {
+  font-size: 11.5px;
+  color: var(--c-text-subtle);
+}
+
+.mlock-sidebar__nav {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 10px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-light) transparent;
+}
+
+.mlock-sidebar__empty {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--c-text-subtle);
+}
+
+/* Search */
+.mlock-search {
+  position: relative;
+}
+
+.mlock-search__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-subtle);
+  pointer-events: none;
+}
+
+.mlock-search__input {
+  width: 100%;
+  height: 36px;
+  padding: 0 46px 0 36px;
+  border-radius: 10px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  color: var(--c-text);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mlock-search__input::placeholder {
+  color: var(--c-text-subtle);
+}
+
+.mlock-search__input:focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 18%, transparent);
+}
+
+.mlock-search__hint {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--c-border-light);
+  background: var(--c-surface);
+  font-size: 11px;
+  color: var(--c-text-subtle);
+  pointer-events: none;
+}
+
+/* Menu items */
+.mlock-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text-muted);
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.mlock-nav-item:hover {
+  background: var(--c-hover);
+  color: var(--c-text);
+}
+
+.mlock-nav-item:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* The page you are on is a raised pill. */
+.mlock-nav-item[aria-current='page'] {
+  background: var(--c-card);
+  border-color: var(--c-border);
+  color: var(--c-text);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--c-text) 8%, transparent);
+}
+
+.mlock-nav-item__icon {
+  flex-shrink: 0;
+  color: var(--c-text-subtle);
+  transition: color 0.15s;
+}
+
+.mlock-nav-item:hover .mlock-nav-item__icon {
+  color: var(--c-text-dim);
+}
+
+.mlock-nav-item[aria-current='page'] .mlock-nav-item__icon {
+  color: var(--c-accent);
+}
+
+.mlock-nav-item__badge {
+  margin-left: auto;
+}
+
+.mlock-nav-item--danger .mlock-nav-item__icon {
+  color: var(--c-danger-text);
+}
+
+.mlock-nav-item--danger:hover,
+.mlock-nav-item--danger[aria-current='page'] {
+  background: var(--c-danger-bg);
+  color: var(--c-danger-text);
+}
+
+.mlock-nav-item--danger[aria-current='page'] {
+  border-color: var(--c-danger-border);
+}
+
+.mlock-nav-item--danger:hover .mlock-nav-item__icon,
+.mlock-nav-item--danger[aria-current='page'] .mlock-nav-item__icon {
+  color: var(--c-danger-text);
+}
+
+button.mlock-nav-item {
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+/* Groups */
+.mlock-nav-group {
+  margin-top: 14px;
+}
+
+.mlock-nav-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-subtle);
+  transition: color 0.15s;
+}
+
+.mlock-nav-group__header:hover,
+.mlock-nav-group__header[data-has-active='true'] {
+  color: var(--c-text-soft);
+}
+
+.mlock-nav-group__header:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.mlock-nav-group__chevron {
+  transition: transform 0.15s;
+}
+
+.mlock-nav-group__header[aria-expanded='false'] .mlock-nav-group__chevron {
+  transform: rotate(-90deg);
+}
+
+.mlock-nav-group__items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+/* Live status card */
+.mlock-status {
+  margin: 0 10px 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--c-text) 6%, transparent);
+}
+
+.mlock-status__title {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.mlock-status__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mlock-status__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--c-text-muted);
+}
+
+.mlock-status__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.mlock-status__action {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: var(--c-hover);
+  color: var(--c-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.mlock-status__action:hover {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.mlock-status__action:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}

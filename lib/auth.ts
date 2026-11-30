@@ -1,5 +1,6 @@
-import { jwtVerify, SignJWT } from 'jose';
+import { jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { permissionsAllow } from './page-access';
 
 export const COOKIE_NAME = 'mlock_admin_token';
 
@@ -43,8 +44,5 @@ export function hasPermission(
   resource: string,
   action: string
 ): boolean {
-  if (permissions['all'] === true as unknown as string[]) return true;
-  const resourcePerms = permissions[resource];
-  if (!resourcePerms) return false;
-  return resourcePerms.includes(action) || resourcePerms.includes('*');
+  return permissionsAllow(permissions, resource, action);
 }

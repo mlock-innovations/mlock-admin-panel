@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -15,7 +16,7 @@ export async function PATCH(
   const { userId } = await params;
   const body = await req.json() as { roleId: string };
 
-  const res = await fetch(`${ADMIN_API_URL}/admin/roles/users/${userId}/role`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/roles/users/${userId}/role`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ roleId: body.roleId }),

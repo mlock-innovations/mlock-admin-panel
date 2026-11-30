@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { fetchStationDetail, updateStationStatus, updateStationDetails, deleteStation } from '../api/stations.api';
+import { fetchStationDetail, updateStationStatus, updateStationDetails, deleteStation, moveStationToDeleted } from '../api/stations.api';
+import { cleanReason } from '../lib/station-delete';
 import type { StationDetail } from '../types/station.types';
 import type { StationEditPayload } from '../api/stations.api';
 
@@ -17,6 +18,7 @@ interface UseStationDetailResult {
   changeStatus: (newStatus: string) => Promise<boolean>;
   editDetails: (payload: StationEditPayload) => Promise<boolean>;
   removeStation: () => Promise<boolean>;
+  moveToDeleted: (reason: string) => Promise<boolean>;
   refresh: () => void;
 }
 
@@ -94,11 +96,26 @@ export function useStationDetail(stationId: string | null): UseStationDetailResu
     }
   }, [stationId]);
 
+  const moveToDeleted = useCallback(async (reason: string): Promise<boolean> => {
+    if (!stationId) return false;
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      await moveStationToDeleted(stationId, cleanReason(reason));
+      setDeleteLoading(false);
+      return true;
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to move station to deleted');
+      setDeleteLoading(false);
+      return false;
+    }
+  }, [stationId]);
+
   return {
     detail, loading, error,
     statusLoading, statusError, changeStatus,
     editLoading, editError, editDetails,
-    deleteLoading, deleteError, removeStation,
+    deleteLoading, deleteError, removeStation, moveToDeleted,
     refresh: load,
   };
 }

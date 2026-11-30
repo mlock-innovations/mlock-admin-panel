@@ -1,4 +1,10 @@
-import { WalletView } from '@/features/wallet/components/WalletView';
+import { Suspense } from 'react';
+import { WalletsView } from '@/features/wallet/components/WalletsView';
+
 export default function WalletPage() {
-  return <WalletView />;
+  return (
+    <Suspense fallback={null}>
+      <WalletsView />
+    </Suspense>
+  );
 }

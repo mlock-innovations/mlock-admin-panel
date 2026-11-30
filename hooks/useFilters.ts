@@ -23,6 +23,7 @@ interface UseFiltersResult<T> {
   setPending: (key: keyof T, value: string) => void;
   setPendingMultiple: (updates: Partial<T>) => void;
   apply: () => void;
+  applyNow: (updates: Partial<T>) => void;
   clear: () => void;
   hasActive: boolean;
 }
@@ -40,6 +41,11 @@ export function useFilters<T extends Record<string, unknown>>(
   const apply = useCallback(() => {
     setApplied({ ...pending });
   }, [pending]);
+  // Sets and applies in one step, for controls that should take effect straight away (chips, date pickers).
+  const applyNow = useCallback((updates: Partial<T>) => {
+    setPendingState((prev) => ({ ...prev, ...updates }));
+    setApplied((prev) => ({ ...prev, ...updates }));
+  }, []);
   const clear = useCallback(() => {
     setPendingState(initialValues);
     setApplied(initialValues);
@@ -53,6 +59,7 @@ export function useFilters<T extends Record<string, unknown>>(
     setPending,
     setPendingMultiple,
     apply,
+    applyNow,
     clear,
     hasActive,
   };

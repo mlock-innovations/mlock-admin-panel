@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -13,7 +14,7 @@ export async function PATCH(
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const { couponId } = await params;
-  const res = await fetch(`${ADMIN_API_URL}/admin/coupons/${couponId}/deactivate`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/coupons/${couponId}/deactivate`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}` },
   });

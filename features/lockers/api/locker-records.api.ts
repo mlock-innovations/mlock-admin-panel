@@ -1,16 +1,26 @@
+export type LockerSize = 'small' | 'medium' | 'large' | 'phone';
+
 export interface CreateLockerPayload {
   stationId: string;
-  sizeId: string;
   lockerNumber: string;
-  physicalPosition: string;
+  rowPosition: number;
+  columnPosition: number;
+  size: LockerSize;
+  heightCm: number;
+  widthCm: number;
+  depthCm: number;
 }
 
 export interface CreatedLockerRecord {
   id: string;
   stationId: string;
-  sizeId: string;
   lockerNumber: string;
-  physicalPosition: string;
+  rowPosition: number;
+  columnPosition: number;
+  size: LockerSize;
+  heightCm: number;
+  widthCm: number;
+  depthCm: number;
   status: string;
   [key: string]: unknown;
 }

@@ -7,6 +7,8 @@ export interface Refund {
   reason: string;
   status: 'pending' | 'processed' | 'failed';
   initiated_by: string;
+  /** Where the refund goes: 'razorpay' (original payment method) or 'wallet'. Older rows may not carry it. */
+  method?: string | null;
   razorpay_refund_id: string | null;
   razorpay_payment_id: string | null;
   razorpay_order_id: string | null;

@@ -1,3 +1,4 @@
+import { backendFetch } from '@/lib/backend-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
@@ -10,10 +11,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const search = req.nextUrl.searchParams.toString();
-  const url = `${ADMIN_API_URL}/admin/coupons/${search ? `?${search}` : ''}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const url = `${ADMIN_API_URL}/admin-panel/coupons/${search ? `?${search}` : ''}`;
+  const res = await backendFetch(url, { headers: { Authorization: `Bearer ${token}` } });
   const data = await res.json();
-  if (!res.ok) return NextResponse.json({ error: data.message }, { status: res.status });
+  if (!res.ok) return NextResponse.json({ error: data.message ?? data.error?.message }, { status: res.status });
   return NextResponse.json(data.data);
 }
 
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!token) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
 
   const body = await req.json();
-  const res = await fetch(`${ADMIN_API_URL}/admin/coupons/`, {
+  const res = await backendFetch(`${ADMIN_API_URL}/admin-panel/coupons/`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

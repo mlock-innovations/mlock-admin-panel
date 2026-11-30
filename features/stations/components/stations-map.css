@@ -1,0 +1,33 @@
+/* Pin colours for the stations map. Every colour comes from a theme slot in styles/theme.css. */
+.mlock-pin {
+  fill-opacity: 0.9;
+  stroke: var(--c-bg);
+  stroke-width: 2px;
+  cursor: pointer;
+}
+.mlock-pin--active {
+  fill: var(--c-success);
+}
+.mlock-pin--maintenance {
+  fill: var(--c-warning);
+}
+.mlock-pin--inactive,
+.mlock-pin--other {
+  fill: var(--c-text-faint);
+}
+.mlock-pin--healthy {
+  fill: var(--c-success);
+}
+.mlock-pin--attention {
+  fill: var(--c-warning);
+}
+.mlock-pin--critical {
+  fill: var(--c-danger);
+}
+.mlock-pin--idle {
+  fill: var(--c-text-faint);
+}
+.mlock-pin--selected {
+  stroke: var(--c-accent);
+  stroke-width: 3px;
+}
