@@ -4,7 +4,7 @@ The MLock staff panel: stations, lockers, bookings, payments, refunds, coupons, 
 
 **Which branch:** work from `feature/admin-panel-snapshot-2026-11-12`. As of 30 Nov 2026 the default branch `main` is months behind and should not be used.
 
-Part of a five-repo system. **Full setup guide: see the `mlock-backend` README.** Start the backend first and create the first admin there.
+Part of a five-repo system. **Full setup guide: see the `mlock-backend` README.** Start the backend first and create the first admin there. This app needs no third-party accounts of its own; only the backend.
 
 ## How it works
 
