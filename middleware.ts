@@ -44,6 +44,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     isProduction: isProduction(),
     allowlistRaw: process.env.ADMIN_IP_ALLOWLIST,
     proxySecret: process.env.ADMIN_PROXY_SECRET,
+    clientIpSource: process.env.ADMIN_CLIENT_IP_SOURCE === 'vercel' ? 'vercel' : 'cloudflare',
     headers: request.headers,
   });
   if (!ipDecision.allowed) {
